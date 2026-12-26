@@ -1,0 +1,1 @@
+{"agent_call":{"method":"POST","path":"/api/agent"},"auth":"none for this demo","description":"Small hiring help agents that other agents can call over plain web requests.","discovery_path":"/.well-known/agent.json","name":"Werkk Hiring Agents","sample_data":true,"tasks":["match_jobs","check_fit","draft_intro"],"version":"0.1.0"}
