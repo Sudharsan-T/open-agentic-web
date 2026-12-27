@@ -2,6 +2,11 @@
 
 A small hiring service that both humans and other AI agents can call over plain HTTP. A caller sends skills, location or role details, and the service matches sample jobs, checks fit for one job, or drafts a short intro from the facts provided.
 
+**Live browser demo (GitHub Pages):** https://sudharsan-t.github.io/open-agentic-web/  
+*(Static mirror running the same matching/fit/intro logic in-browser on `data/jobs.json`, plus static discovery JSONs at `/.well-known/agent.json`, `/openapi.json`, and `/health.json`. Run `python3 app.py` locally for live `POST` endpoints.)*
+
+**Demo video script:** [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)
+
 ## Why it was built
 
 I am Sudharsan. I build backend systems and AI agents, and I also built werkk.app independently (serving more than eight thousand users). This hackathon build takes that hiring workflow and exposes it through clear, machine readable endpoints so another agent can discover and call it directly. Notes in `SUBMIT.md` list the submission target as 11 Jan 2027 at 9.30 pm IST along with the open source requirement and short demo video checklist.

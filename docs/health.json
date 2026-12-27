@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "tasks": [
+    "match_jobs",
+    "check_fit",
+    "draft_intro"
+  ],
+  "sample_data": true,
+  "runtime": "github-pages-static-mirror"
+}

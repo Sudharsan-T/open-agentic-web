@@ -1,0 +1,92 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Werkk Hiring Agents",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/match": {
+      "post": {
+        "summary": "match_jobs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "skills": [
+                  "python",
+                  "fastapi"
+                ],
+                "location": "Bengaluru",
+                "role": "backend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON result"
+          }
+        }
+      }
+    },
+    "/api/fit": {
+      "post": {
+        "summary": "check_fit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "skills": [
+                  "python",
+                  "postgresql"
+                ],
+                "job_id": "sample-backend-1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON result"
+          }
+        }
+      }
+    },
+    "/api/intro": {
+      "post": {
+        "summary": "draft_intro",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "name": "Sudharsan",
+                "role": "Backend Engineer",
+                "company": "Acme",
+                "skills": [
+                  "python",
+                  "agents"
+                ],
+                "proof": "I built a live product used by real people"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON result"
+          }
+        }
+      }
+    },
+    "/api/agent": {
+      "post": {
+        "summary": "Call any task by name",
+        "responses": {
+          "200": {
+            "description": "JSON result"
+          }
+        }
+      }
+    }
+  }
+}

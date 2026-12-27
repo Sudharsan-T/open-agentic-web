@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Werkk Hiring Agents — Open Agentic Web Demo</title>
+  <meta name="description" content="A hiring service that both people and other AI agents can call. Try the browser mirror of match_jobs, check_fit, and draft_intro." />
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --ink: #14201b;
+      --muted: #4b5c55;
+      --line: #d4dfd9;
+      --accent: #14532d;
+      --accent-hover: #0f3f22;
+      --soft: #e9f3ec;
+      --warn-bg: #fff8e6;
+      --warn-line: #ebd28f;
+      --warn-ink: #5c4300;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 16px 64px;
+    }
+    .eyebrow {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4.5vw, 2.35rem); line-height: 1.15; }
+    .sub { margin: 0 0 16px; color: var(--muted); max-width: 66ch; }
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      color: var(--warn-ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin: 0 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #b9c7c0;
+      border-radius: 8px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button {
+      padding: 10px 16px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.ghost {
+      background: var(--soft);
+      color: var(--accent);
+      border: 1px solid var(--line);
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      margin: 10px 0 0;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    .pill {
+      background: var(--soft);
+      color: var(--accent);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: 600;
+    }
+    .links a { color: var(--accent); margin-right: 14px; font-weight: 600; }
+    h2 { font-size: 1.12rem; margin: 0 0 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="eyebrow">Open Agentic Web • Static Browser Demo</span>
+    <h1>Hiring help that other agents can call</h1>
+    <p class="sub">
+      Three focused tasks: <strong>match_jobs</strong>, <strong>check_fit</strong>, and <strong>draft_intro</strong>.
+      Designed so both humans and AI agents can discover and invoke one clean contract.
+    </p>
+
+    <div class="notice">
+      <strong>Honest runtime note:</strong> This GitHub Pages site is a static mirror. It runs the exact same skill-overlap
+      and intro rules from <code>app.py</code> directly in your browser using the 5 sample jobs in <code>data/jobs.json</code>.
+      It does <strong>not</strong> host a live <code>POST</code> server. Run <code>python3 app.py</code> locally to call the real HTTP endpoints.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="name">Your name</label>
+          <input id="name" value="Sudharsan" />
+        </div>
+        <div>
+          <label for="place">Preferred location</label>
+          <input id="place" value="Bengaluru" />
+        </div>
+        <div>
+          <label for="role">Target role</label>
+          <input id="role" value="backend" />
+        </div>
+        <div>
+          <label for="jobId">Job ID (for check_fit)</label>
+          <select id="jobId"></select>
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <label for="skills">Skills (comma or slash separated)</label>
+        <input id="skills" value="python, fastapi, postgresql, agents" />
+      </div>
+      <div style="margin-top: 12px;">
+        <label for="proof">Proof line (used verbatim in draft_intro)</label>
+        <input id="proof" value="I built werkk.app independently and it serves more than eight thousand users" />
+      </div>
+      <div class="actions">
+        <button onclick="runTask('match_jobs')">Match jobs</button>
+        <button onclick="runTask('check_fit')">Check fit</button>
+        <button onclick="runTask('draft_intro')">Draft intro</button>
+        <button class="ghost" onclick="runTask('agent_match')">Mirror POST /api/agent</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="resTitle">Result</h2>
+      <div class="meta" id="meta"></div>
+      <pre id="out">Pick a task above to see the exact JSON shape returned by the Python API.</pre>
+    </div>
+
+    <div class="card">
+      <h2>Equivalent local API call (<code>POST /api/agent</code>)</h2>
+      <pre id="curlBox">Click any task button above to generate its matching curl command.</pre>
+    </div>
+
+    <div class="card links">
+      <h2>Published static discovery files</h2>
+      <p style="margin: 0 0 8px; color: var(--muted); font-size: 0.92rem;">
+        Inspect these directly from GitHub Pages with <code>curl</code> (GET only):
+      </p>
+      <a href=".well-known/agent.json">/.well-known/agent.json</a>
+      <a href="openapi.json">/openapi.json</a>
+      <a href="data/jobs.json">/data/jobs.json</a>
+      <a href="health.json">/health.json</a>
+      <a href="https://github.com/Sudharsan-T/open-agentic-web">GitHub repo</a>
+    </div>
+  </main>
+
+  <script>
+    const FALLBACK_JOBS = [
+      {"company":"Acme Sample","id":"sample-backend-1","location":"Bengaluru","skills":["python","fastapi","postgresql","api"],"title":"Backend Engineer"},
+      {"company":"North Sample","id":"sample-agents-1","location":"Remote India","skills":["python","agents","api","postgresql"],"title":"AI Agent Engineer"},
+      {"company":"River Sample","id":"sample-backend-2","location":"Chennai","skills":["python","django","postgresql"],"title":"Python Developer"},
+      {"company":"Lake Sample","id":"sample-data-1","location":"Remote India","skills":["python","sql","airflow"],"title":"Data Engineer"},
+      {"company":"Sun Sample","id":"sample-frontend-1","location":"Bengaluru","skills":["javascript","react","css"],"title":"Frontend Engineer"}
+    ];
+
+    const SYNONYMS = {
+      "py": "python",
+      "postgres": "postgresql",
+      "js": "javascript",
+      "ts": "typescript",
+      "ml": "machine learning",
+      "ai agents": "agents",
+      "agent": "agents",
+      "apis": "api",
+      "rest api": "api",
+      "rest": "api"
+    };
+
+    let JOBS = FALLBACK_JOBS;
+
+    function cleanSkill(v) {
+      const t = String(v || "").toLowerCase().replace(/[^a-z0-9+#. ]/g, " ").trim().replace(/\s+/g, " ");
+      return SYNONYMS[t] || t;
+    }
+
+    function cleanSkills(values) {
+      const arr = Array.isArray(values) ? values : String(values || "").split(/[,/]/);
+      const seen = [];
+      for (const item of arr) {
+        const s = cleanSkill(item);
+        if (s && !seen.includes(s)) seen.push(s);
+      }
+      return seen;
+    }
+
+    function scoreJob(personSkills, job) {
+      const wanted = cleanSkills(job.skills || []);
+      const have = cleanSkills(personSkills);
+      const matched = wanted.filter(s => have.includes(s));
+      const missing = wanted.filter(s => !have.includes(s));
+      const score = wanted.length ? Math.round((100 * matched.length) / wanted.length) : 0;
+      return { score, matched, missing };
+    }
+
+    function matchJobs(payload) {
+      const skills = cleanSkills(payload.skills || []);
+      const place = String(payload.location || "").trim().toLowerCase();
+      const role = String(payload.role || "").trim().toLowerCase();
+      const limit = Math.max(1, Math.min(Number(payload.limit || 5) || 5, 10));
+      const rows = [];
+      for (const job of JOBS) {
+        let { score, matched, missing } = scoreJob(skills, job);
+        const reasons = [];
+        if (matched.length) reasons.push("Matches " + matched.join(", "));
+        if (place && job.location.toLowerCase().includes(place)) {
+          score = Math.min(100, score + 10);
+          reasons.push("Place matches " + job.location);
+        }
+        if (role && job.title.toLowerCase().includes(role)) {
+          score = Math.min(100, score + 10);
+          reasons.push("Role matches " + job.title);
+        }
+        if (score > 0) {
+          rows.push({ ...job, score, matched_skills: matched, missing_skills: missing, reasons });
+        }
+      }
+      rows.sort((a, b) => (b.score - a.score) || a.company.localeCompare(b.company));
+      const sliced = rows.slice(0, limit);
+      return { sample_data: true, count: sliced.length, jobs: sliced };
+    }
+
+    function checkFit(payload) {
+      const job = JOBS.find(j => j.id === payload.job_id);
+      if (!job) return { error: "job not found", job_id: payload.job_id };
+      const { score, matched, missing } = scoreJob(payload.skills || [], job);
+      const verdict = score >= 70 ? "strong fit" : score >= 40 ? "possible fit" : "weak fit";
+      return {
+        job_id: job.id,
+        title: job.title,
+        company: job.company,
+        score,
+        verdict,
+        matched_skills: matched,
+        missing_skills: missing,
+        next_step: score >= 40 ? "Apply and lead with the matched skills." : "Learn or prove one missing skill first."
+      };
+    }
+
+    function draftIntro(payload) {
+      const name = String(payload.name || "I").trim() || "I";
+      const role = String(payload.role || "the open role").trim();
+      const company = String(payload.company || "your team").trim();
+      const skills = cleanSkills(payload.skills || []).slice(0, 3);
+      const proof = String(payload.proof || "").trim();
+      const skillLine = skills.length ? skills.join(", ") : "building useful software";
+      const lines = [
+        `Hi, I am ${name}. I saw the ${role} role at ${company} and it looks close to the work I want to do.`,
+        `My strong areas are ${skillLine}.`
+      ];
+      if (proof) lines.push(proof.replace(/\.+$/, "") + ".");
+      lines.push("Can we have a short chat this week?");
+      const intro = lines.join(" ");
+      return { intro, word_count: intro.split(/\s+/).filter(Boolean).length };
+    }
+
+    function val(id) { return document.getElementById(id).value; }
+
+    function runTask(kind) {
+      const skills = cleanSkills(val("skills"));
+      const place = val("place");
+      const role = val("role");
+      const jobId = val("jobId") || "sample-backend-1";
+      const name = val("name");
+      const proof = val("proof");
+
+      let task = kind === "agent_match" ? "match_jobs" : kind;
+      let input;
+      let result;
+      let path = "/api/agent";
+
+      if (kind === "match_jobs") {
+        path = "/api/match";
+        input = { skills, location: place, role };
+        result = matchJobs(input);
+      } else if (kind === "check_fit") {
+        path = "/api/fit";
+        input = { skills, job_id: jobId };
+        result = checkFit(input);
+      } else if (kind === "draft_intro") {
+        path = "/api/intro";
+        const selectedJob = JOBS.find(j => j.id === jobId) || { title: "Backend Engineer", company: "Acme" };
+        input = { name, role: selectedJob.title, company: selectedJob.company, skills, proof };
+        result = draftIntro(input);
+      } else {
+        input = { skills, location: place, role };
+        result = { task: "match_jobs", result: matchJobs(input) };
+      }
+
+      document.getElementById("resTitle").textContent = "Result — " + task + " (browser mirror, sample data)";
+      document.getElementById("meta").innerHTML =
+        '<span class="pill">runtime: browser static mirror</span>' +
+        '<span class="pill">sample_data: true</span>' +
+        '<span class="pill">local endpoint: ' + path + '</span>';
+      document.getElementById("out").textContent = JSON.stringify(result, null, 2);
+
+      const curlBody = kind === "agent_match" ? { task: "match_jobs", input } : input;
+      document.getElementById("curlBox").textContent =
+        "curl -X POST http://127.0.0.1:8000" + path + " \\\n" +
+        '  -H "Content-Type: application/json" \\\n' +
+        "  -d '" + JSON.stringify(curlBody) + "'";
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("data/jobs.json");
+        if (res.ok) JOBS = await res.json();
+      } catch (_) {}
+      const select = document.getElementById("jobId");
+      JOBS.forEach(j => {
+        const opt = document.createElement("option");
+        opt.value = j.id;
+        opt.textContent = `${j.id} — ${j.title} (${j.company})`;
+        select.appendChild(opt);
+      });
+      runTask("match_jobs");
+    }
+    init();
+  </script>
+</body>
+</html>

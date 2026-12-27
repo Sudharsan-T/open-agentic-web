@@ -1,0 +1,62 @@
+{
+  "name": "Werkk Hiring Agents",
+  "description": "Small hiring help agents that other agents can call over plain web requests.",
+  "version": "0.1.0",
+  "sample_data": true,
+  "auth": "none for this demo",
+  "tasks": [
+    {
+      "name": "match_jobs",
+      "path": "/api/match",
+      "method": "POST",
+      "input": {
+        "skills": [
+          "python",
+          "fastapi"
+        ],
+        "location": "Bengaluru",
+        "role": "backend"
+      }
+    },
+    {
+      "name": "check_fit",
+      "path": "/api/fit",
+      "method": "POST",
+      "input": {
+        "skills": [
+          "python",
+          "postgresql"
+        ],
+        "job_id": "sample-backend-1"
+      }
+    },
+    {
+      "name": "draft_intro",
+      "path": "/api/intro",
+      "method": "POST",
+      "input": {
+        "name": "Sudharsan",
+        "role": "Backend Engineer",
+        "company": "Acme",
+        "skills": [
+          "python",
+          "agents"
+        ],
+        "proof": "I built a live product used by real people"
+      }
+    }
+  ],
+  "agent_call": {
+    "path": "/api/agent",
+    "method": "POST",
+    "input": {
+      "task": "match_jobs",
+      "input": {
+        "skills": [
+          "python"
+        ]
+      }
+    }
+  },
+  "openapi": "/openapi.json"
+}
