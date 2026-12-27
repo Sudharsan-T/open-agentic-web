@@ -2,8 +2,8 @@
 
 A small hiring service that both humans and other AI agents can call over plain HTTP. A caller sends skills, location or role details, and the service matches sample jobs, checks fit for one job, or drafts a short intro from the facts provided.
 
-**Live browser demo (GitHub Pages):** https://sudharsan-t.github.io/open-agentic-web/  
-*(Static mirror running the same matching/fit/intro logic in-browser on `data/jobs.json`, plus static discovery JSONs at `/.well-known/agent.json`, `/openapi.json`, and `/health.json`. Run `python3 app.py` locally for live `POST` endpoints.)*
+**Live service (Render, POST endpoints):** https://open-agentic-web.onrender.com/  
+*(Static mirror at https://sudharsan-t.github.io/open-agentic-web/ running the same matching/fit/intro logic in-browser on `data/jobs.json`, plus static discovery JSONs at `/.well-known/agent.json`, `/openapi.json`, and `/health.json`. The Render service above serves the live `POST` endpoints.)*
 
 **Demo video script:** [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)
 
