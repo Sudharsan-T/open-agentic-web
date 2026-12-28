@@ -1,84 +1,70 @@
 # Werkk Hiring Agents
 
-A small hiring service that both humans and other AI agents can call over plain HTTP. A caller sends skills, location or role details, and the service matches sample jobs, checks fit for one job, or drafts a short intro from the facts provided.
+**Open Agentic Web Challenge** entry — a hiring service that both humans and AI agents can use directly in the browser (Open Agentic Web MVP Profile 0.3) or call over plain HTTP.
 
-**Live service (Render, live HTTP + POST endpoints):** https://open-agentic-web.onrender.com/  
-*(Free-tier Render services sleep when idle; the first request after sleep can briefly return 502 while waking up. Static mirror at https://sudharsan-t.github.io/open-agentic-web/ runs the exact matching/fit/intro logic in-browser on `data/jobs.json`, plus static discovery JSONs at `/.well-known/agent.json`, `/openapi.json`, and `/health.json`.)*
+- **Primary Live Service (Render, live HTTP + POST + OAW runtime):** https://open-agentic-web.onrender.com/
+  *(Free-tier Render sleeps when idle; the first request can briefly return `502` for ~14s while waking.)*
+- **Zero-Cold-Start Mirror (GitHub Pages, in-browser OAW runtime + mirror engine):** https://sudharsan-t.github.io/open-agentic-web/
+- **Submission Copy:** [SUBMISSION.md](SUBMISSION.md) · **Demo Script (<2 min):** [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) · **Captain Plan:** [CAPTAIN.md](CAPTAIN.md)
 
-**Demo video script:** [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)
+## Judge Quickstart (30 seconds)
+
+1. **Open the live site:** https://open-agentic-web.onrender.com/ (or Pages mirror https://sudharsan-t.github.io/open-agentic-web/).
+2. **Instant zero-key flow (<10s):** Type `py, postgres, rest api` in **Skills** -> watch live synonym normalization (`py -> python`, `postgres -> postgresql`, `rest api -> api`), ranked match cards, and the **Execution trace** strip logging tool name, endpoint, HTTP status, latency ms, and `sample_data: true`. Click **Check fit** -> **Draft intro**.
+3. **Open Agentic Web browser assistant:** Scroll to **Open Agentic Web browser assistant**. It boots the official Apache-2.0 browser runtime directly on `werkk_hiring.network.json` with **Mozilla Otari** (`https://api.otari.ai/api/v1`) as the default BYOK router (zero host-paid LLM calls). Add your own Otari/BYOK key in **AI model settings** to chat and trigger `website_*` actions including `prepare_application_draft` (asks for confirmation before saving a simulated tab-only draft).
+4. **Call it like another agent (plain HTTP):**
+   ```bash
+   curl -s https://open-agentic-web.onrender.com/agent-manifest.json | head -n 20
+   curl -s -X POST https://open-agentic-web.onrender.com/api/agent \
+     -H "Content-Type: application/json" \
+     -d '{"task":"match_jobs","input":{"skills":["py","agents"],"location":"Bengaluru"}}'
+   ```
+5. **Run the official Stage 1 conformance checker:**
+   ```bash
+   node conformance/check_site.mjs https://open-agentic-web.onrender.com/ --scripted-only
+   ```
 
 ## Why it was built
 
-I am Sudharsan. I build backend systems and AI agents, and I also built werkk.app independently (serving more than eight thousand users). This hackathon build takes that hiring workflow and exposes it through clear, machine readable endpoints so another agent can discover and call it directly. Notes in `SUBMIT.md` list the submission target as 11 Jan 2027 at 9.30 pm IST along with the open source requirement and short demo video checklist.
+I am Sudharsan. I build backend systems and AI agents, and I independently built `werkk.app` (serving 8,000+ users). Most hiring sites trap workflows behind human-only forms. **Werkk Hiring Agents** exposes one transparent hiring workflow—match jobs, check skill fit, draft a factual intro—across **three interoperable surfaces**:
+1. A warm-paper editorial **human workbench** (zero keys needed, instant feedback + execution trace).
+2. A conforming **Open Agentic Web MVP 0.3 browser runtime** (`agent-manifest.json`, `werkk_hiring.network.json`, `site-actions.js`, Mozilla Otari BYOK default router, confirmation dialog for simulated draft saves).
+3. A **plain HTTP REST API** (`/api/match`, `/api/fit`, `/api/intro`, `/api/agent`, `/.well-known/agent.json`, `/openapi.json`, `/health`) with CORS and `HEAD` support.
 
-## What it does
-
-* Matches jobs from skills, location and role (with alias normalization like `py -> python`, `postgres -> postgresql`, `rest api -> api`).
-* Checks fit for one job and lists matched and missing skills.
-* Drafts a short intro using only the facts supplied by the caller.
-* Publishes an agent manifest at `/.well-known/agent.json` and an OpenAPI description at `/openapi.json`.
-* Serves a warm-paper editorial browser workbench from `static/` (`index.html`, `styles.css`, `app.js`) with debounced updates, quick fit/intro actions, keyboard shortcuts, and curl previews.
-* Supports `HEAD` health/discovery checks, CORS (`OPTIONS` preflight + `Access-Control-Allow-Origin: *`), and a 64 KB POST payload cap.
-
-## Tech used
-
-* Python standard library only (zero external packages and no API keys required)
-* Separated static frontend in `static/` (`index.html`, `styles.css`, `app.js`, `favicon.svg`) and GitHub Pages mirror in `docs/` (`mirror-engine.js` tested for parity against `app.py`)
-* Sample job data in `data/jobs.json`
-* Render deploy config in `render.yaml` and `Procfile`
-* `unittest` for logic, JS-parity, UI-guard, and HTTP tests in `tests/test_app.py`
-
-## How to run it
+## Local run & tests
 
 ```bash
+# Run server (Python stdlib only — zero pip installs, zero API keys)
 python3 app.py
-```
+# Open http://127.0.0.1:8000
 
-Open http://127.0.0.1:8000 in a browser.
-
-To call it like another agent:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/agent \
-  -H "Content-Type: application/json" \
-  -d '{"task":"match_jobs","input":{"skills":["python","agents"],"location":"Bengaluru"}}'
-```
-
-You can also run the sample client while the server is running:
-
-```bash
+# Run sample agent client
 python3 demo_client.py
-```
 
-Available routes:
-
-```text
-GET/HEAD /.well-known/agent.json
-GET/HEAD /openapi.json
-GET/HEAD /health
-GET/HEAD /api/jobs?skill=python
-GET/HEAD /static/{styles.css,app.js,favicon.svg}
-OPTIONS  * (CORS preflight)
-POST     /api/match
-POST     /api/fit
-POST     /api/intro
-POST     /api/agent
-```
-
-## How to test it
-
-```bash
+# Run full unit + JS parity + OAW sync + UI guard + HTTP test suite
 python3 -m unittest discover -s tests -v
 ```
 
-## Current status and limits
+## Key files & routes
 
-* All 16 unit, parity, UI-guard, and HTTP tests pass with plain Python (plus Node parity check when `node` is installed).
-* The five jobs in `data/jobs.json` are sample data, and every match reply states that clearly.
-* Matching uses straightforward skill overlap rules so callers can see why a job ranked where it did.
-* There is no authentication, database or live job board feed yet.
-* `SUBMIT.md` lists open questions to verify on the official hackathon page before final submission, including hosting and Otari format requirements.
+| Surface | Path | Purpose |
+|---|---|---|
+| OAW Manifest | `/agent-manifest.json` | MVP 0.3 manifest: `werkk_hiring` network, Mozilla Otari BYOK router, `peer_policy: closed`, 5 local actions |
+| Resolved Network | `/werkk_hiring.network.json` | Data-only network built from `static/werkk_hiring.hocon` via `build_network.mjs` |
+| Actions & Mount | `/site-actions.js`, `/site.js` | Deterministic `website_*` actions (shared with `app.py` parity via `mirror-engine.js`) + confirmation dialog |
+| Browser Runtime | `/runtime/*`, `/bridge/*` | Official Apache-2.0 Open Agentic Web browser runtime |
+| Legacy Discovery | `/.well-known/agent.json`, `/openapi.json`, `/health` | Plain HTTP discovery & health |
+| Task Endpoints | `POST /api/match`, `/api/fit`, `/api/intro`, `/api/agent` | CORS-enabled JSON endpoints (64 KB body cap) |
+| Sample Data | `/data/jobs.json` | 5 clearly labeled sample job records (`sample_data: true`) |
+
+## Honest status & limits
+
+- The 5 jobs in `data/jobs.json` are **sample data**, and every match response, trace entry, and UI panel states that clearly.
+- Simulated application drafts (`prepare_application_draft`) stay **in browser tab memory only**—nothing is sent to any employer.
+- No authentication, database, or live job-board feed yet.
+- Zero external Python packages; zero secrets stored in the repo. BYOK keys go directly from the visitor's browser to their selected router (Mozilla Otari default).
 
 ## Licence
 
-MIT. See `LICENSE`.
+- Project code: **MIT** (see [LICENSE](LICENSE)).
+- Bundled `static/runtime/` & `docs/runtime/`: **Apache-2.0** (from `cognizant-ai-labs/agentic-web`, see `static/runtime/LICENSE.txt`).

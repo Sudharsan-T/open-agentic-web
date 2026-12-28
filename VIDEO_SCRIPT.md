@@ -1,32 +1,39 @@
-# Werkk Hiring Agents — Video Script (Under 2 Minutes)
+# Werkk Hiring Agents — Demo Video Script (< 2 Minutes)
 
-Target: public video, under 2 minutes, **Sudharsan on camera** explaining the project clearly.
+Target: **public YouTube video, under 2 minutes**, **Sudharsan on camera** explaining the project clearly.
 
-## Setup
-- Browser tab 1: `https://sudharsan-t.github.io/open-agentic-web/` (or live Render URL `https://open-agentic-web.onrender.com/`, warmed up beforehand)
-- Terminal ready with `python3 app.py` running locally and `python3 demo_client.py` (or a prepared `curl` to `POST /api/agent`)
-- Optional tab 2: `/.well-known/agent.json` and `/openapi.json`
+## Pre-Recording Setup (60s before)
+1. Warm up Render: `curl -s https://open-agentic-web.onrender.com/health` (confirm HTTP 200).
+2. Browser Tab 1: `https://open-agentic-web.onrender.com/` (fallback if wifi blips: `https://sudharsan-t.github.io/open-agentic-web/`).
+3. Terminal ready with:
+   - `curl -s -X POST https://open-agentic-web.onrender.com/api/agent -H "Content-Type: application/json" -d '{"task":"match_jobs","input":{"skills":["py","agents"],"location":"Bengaluru"}}'`
+   - `node conformance/check_site.mjs https://open-agentic-web.onrender.com/ --scripted-only` (or show screenshot/output)
+4. *Optional:* Paste your own Mozilla Otari key into **AI model settings** right before recording if you want to show a live chat turn triggering `website_match_jobs` + confirmation dialog. Never show your key on screen!
+
+---
 
 ## Script
 
-### 0:00–0:18 — Hook (Sudharsan on camera)
-> "Hi, I'm Sudharsan. I built werkk.app, which serves over 8,000 users. Most hiring sites are built only for humans clicking buttons. With **Werkk Hiring Agents**, both humans and other AI agents can discover and call the same hiring workflow over plain HTTP."
+### 0:00–0:15 — Hook (Sudharsan on camera)
+> "Hi, I'm Sudharsan. I built **werkk.app**, which serves over 8,000 users. Most hiring sites lock workflows behind human-only forms. With **Werkk Hiring Agents**, both humans and AI agents share one open, inspectable workflow—in the browser and over plain HTTP."
 
-### 0:18–0:45 — Live Demo (Screen share)
-- Show `https://sudharsan-t.github.io/open-agentic-web/` (or the live Render workbench).
-- Type `py, postgres, rest api` to show live synonym normalization (`py -> python`, `postgres -> postgresql`, `rest api -> api`).
-- Click **Match jobs**, then jump from a ranked card to **Check fit** and **Draft intro**.
-- Explain honestly: *"This GitHub Pages demo mirrors our exact Python logic in the browser on five sample jobs—zero paid keys, zero hidden services."*
+### 0:15–0:45 — Golden Flow (<30s, Screen share)
+- Show the warm-paper workbench at `https://open-agentic-web.onrender.com/`.
+- Type `py, postgres, rest api` into **Skills**. Point out live alias chips (`py → python`, `postgres → postgresql`, `rest api → api`).
+- Point to the ranked match card + **Execution trace** strip (`POST /api/match`, `HTTP 200`, latency in ms, `sample_data: true`).
+- Click **Check fit** → then **Draft intro**.
+- Voiceover: *"Zero API keys needed for the workbench, and every result states honestly that it runs on five sample records."*
 
-### 0:45–1:25 — Real Agent-to-Agent Call (Terminal)
-- Run:
-  ```bash
-  curl -s http://127.0.0.1:8000/.well-known/agent.json | head -n 20
-  curl -s -X POST http://127.0.0.1:8000/api/agent \
-    -H "Content-Type: application/json" \
-    -d '{"task":"match_jobs","input":{"skills":["python","agents"],"location":"Bengaluru"}}'
-  ```
-- Point out: discovery manifest at `/.well-known/agent.json`, OpenAPI spec at `/openapi.json`, unified `POST /api/agent` endpoint, CORS/HEAD support, and explicit `sample_data: true` transparency.
+### 0:45–1:20 — Open Agentic Web Browser Runtime + Mozilla Otari
+- Scroll to **Open Agentic Web browser assistant**.
+- Point to `agent-manifest.json`, `werkk_hiring.network.json`, and the **Mozilla Otari** default BYOK router (`https://api.otari.ai/api/v1`).
+- Show the 5 connected local `website_*` actions (`get_jobs_and_state`, `match_jobs`, `check_fit`, `draft_intro`, `prepare_application_draft` — asks before saving).
+- *(If Otari key configured off-camera)*: Send *"Prepare a simulated application draft for sample-backend-1 as Sudharsan"* and show the confirmation dialog explaining it saves to tab memory only.
 
-### 1:25–1:50 — Why It Matters & Close (On camera)
-- Mention: *"It runs on plain Python standard library with zero external dependencies and passes all 16 unit, parity, UI-guard, and HTTP tests. Next step is connecting a live job feed and verified agent auth. Repo and demo links are below—thanks!"*
+### 1:20–1:42 — Agent-to-Agent HTTP & Conformance Proof (Terminal)
+- Run the `curl` call to `POST /api/agent` showing structured JSON with `sample_data: true`.
+- Show the `conformance/check_site.mjs` **PASS** output.
+- Voiceover: *"Zero Python dependencies, MIT-licensed, and verified with 18 unit/parity/HTTP tests plus the official Stage 1 conformance checker."*
+
+### 1:42–1:55 — Close (On camera)
+> "Next steps are live job feeds and verified employer endpoints. Links to the live Render site, GitHub Pages mirror, and repo are below—thanks!"
