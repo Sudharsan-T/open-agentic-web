@@ -9,6 +9,7 @@ import json
 import os
 import re
 import signal
+import socketserver
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -213,6 +214,13 @@ def resolve_static(url_path):
 class ReusableHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+    def server_bind(self):
+        # Skip HTTPServer's blocking reverse-DNS socket.getfqdn() on bind (stalls cold starts / local runs).
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
 
 
 class Handler(BaseHTTPRequestHandler):

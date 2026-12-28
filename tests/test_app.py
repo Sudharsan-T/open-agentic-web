@@ -135,6 +135,8 @@ class LogicTests(unittest.TestCase):
         css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
         for forbidden_hex in ("#2563eb", "#7c3aed", "#6366f1", "#4f46e5", "#3b82f6", "#8b5cf6"):
             self.assertNotIn(forbidden_hex, css.lower(), f"purple/blue hex found: {forbidden_hex}")
+        for override in (".ns-row.k-run", ".ns-row.k-agent", ".ns-llmbadge.pending", ".ns-pill"):
+            self.assertIn(f"#agent-app {override}", css, f"missing warm-paper override for {override}")
         for page in (ROOT / "static" / "index.html", ROOT / "docs" / "index.html"):
             html = page.read_text(encoding="utf-8")
             self.assertIn('id="agent-app"', html)

@@ -1631,6 +1631,93 @@ dialog::backdrop {
   border-color: var(--amber-rule);
 }
 
+/* Override hardcoded runtime blues/purples/pinks so #agent-app matches warm paper */
+#agent-app .ns-llmbadge.pending {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: var(--amber-rule);
+}
+
+#agent-app .ns-llmbadge.real {
+  background: var(--olive-soft);
+  color: var(--olive);
+  border-color: var(--olive-rule);
+}
+
+#agent-app .ns-llmbadge.error {
+  background: var(--rust-soft);
+  color: var(--rust);
+  border-color: var(--rust-rule);
+}
+
+#agent-app .ns-row {
+  background: var(--paper-card);
+  border-left-color: var(--rule-strong);
+}
+
+#agent-app .ns-row.k-run {
+  border-left-color: var(--terracotta);
+}
+
+#agent-app .ns-row.k-agent {
+  border-left-color: var(--ink);
+}
+
+#agent-app .ns-row.k-model_call {
+  border-left-color: var(--amber-bar);
+}
+
+#agent-app .ns-row.k-tool,
+#agent-app .ns-row.k-tool_call {
+  border-left-color: var(--olive-bar);
+}
+
+#agent-app .ns-row.k-rest_call {
+  border-left-color: var(--amber);
+}
+
+#agent-app .ns-row.k-remote_fetch,
+#agent-app .ns-row.k-remote_call {
+  border-left-color: var(--terracotta);
+  background: var(--terracotta-soft);
+}
+
+#agent-app .ns-row.k-mcp_call {
+  border-left-color: var(--olive);
+  background: var(--olive-soft);
+}
+
+#agent-app .ns-row.k-error,
+#agent-app .ns-row.status-error {
+  border-left-color: var(--rust);
+  background: var(--rust-soft);
+}
+
+#agent-app .ns-pill {
+  background: var(--paper-sunk);
+  color: var(--ink-2);
+  border: 1px solid var(--rule);
+}
+
+#agent-app .ns-tbox {
+  background: var(--paper-bright);
+  border-color: var(--rule-strong);
+}
+
+#agent-app .ns-tbox .ns-tdot {
+  background: var(--rule-strong);
+}
+
+#agent-app .ns-tchildren,
+#agent-app .ns-tchildren > li::before {
+  border-color: var(--rule-strong);
+  background-color: transparent;
+}
+
+#agent-app .ns-tchildren > li::before {
+  background: var(--rule-strong);
+}
+
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status {
   display: none;
 }

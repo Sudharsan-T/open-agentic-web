@@ -31,9 +31,11 @@ Hiring sites are built strictly for humans clicking forms. Having built **werkk.
 
 ## Pre-Submit Checklist
 - [x] Public open-source repo with MIT `LICENSE` (+ Apache-2.0 notice in `runtime/LICENSE.txt`)
-- [x] Live HTTPS URLs deployed (Render + GitHub Pages mirror)
+- [x] Live HTTPS backup URL verified passing Stage 1 (`https://sudharsan-t.github.io/open-agentic-web/`, `check_site.mjs --scripted-only` PASS)
+- [ ] **Deploy latest `main` on Render dashboard** (`https://open-agentic-web.onrender.com/` is currently serving an older pre-`50fb008` build returning 404 on `/agent-manifest.json`), then re-verify with `check_site.mjs --scripted-only`
 - [x] `agent-manifest.json`, resolved `.network.json`, browser runtime, BYOK/Otari settings, confirmation dialog
-- [x] Tested with `python3 -m unittest discover -s tests -v` and official `conformance/check_site.mjs`
+- [x] Tested with `python3 -m unittest discover -s tests -v` (18/18 pass) and official `conformance/check_site.mjs --scripted-only` (local `app.py` + live GH Pages)
+- [ ] Smoke-test one real chat turn with a personal Mozilla Otari key (`P2 page.model` — skipped by `--scripted-only`)
 - [ ] Warm up `https://open-agentic-web.onrender.com/` 60 seconds before recording demo video
 - [ ] Record public YouTube video (<2 min, Sudharsan on camera) following [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)
 - [ ] Capture 2–3 screenshots (workbench + trace, OAW browser assistant + Otari settings, mobile view)

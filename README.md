@@ -2,9 +2,9 @@
 
 **Open Agentic Web Challenge** entry — a hiring service that both humans and AI agents can use directly in the browser (Open Agentic Web MVP Profile 0.3) or call over plain HTTP.
 
-- **Primary Live Service (Render, live HTTP + POST + OAW runtime):** https://open-agentic-web.onrender.com/
-  *(Free-tier Render sleeps when idle; the first request can briefly return `502` for ~14s while waking.)*
-- **Zero-Cold-Start Mirror (GitHub Pages, in-browser OAW runtime + mirror engine):** https://sudharsan-t.github.io/open-agentic-web/
+- **Zero-Cold-Start Mirror (GitHub Pages, live Stage 1 PASS):** https://sudharsan-t.github.io/open-agentic-web/
+- **Primary HTTP Service (Render, live HTTP + POST + OAW runtime):** https://open-agentic-web.onrender.com/
+  *(Note: free-tier Render sleeps when idle; if `/agent-manifest.json` returns 404, trigger a manual deploy of `main` in the Render dashboard.)*
 - **Submission Copy:** [SUBMISSION.md](SUBMISSION.md) · **Demo Script (<2 min):** [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) · **Captain Plan:** [CAPTAIN.md](CAPTAIN.md)
 
 ## Judge Quickstart (30 seconds)

@@ -33,6 +33,18 @@ function updateRouterSummary(engine) {
   node.textContent = "Router: " + router + " · " + mode;
 }
 
+function syncAssistantStatus(engine, status) {
+  const missingKey = needsKey(engine);
+  if (missingKey) {
+    status.textContent = "Browser runtime ready. Add your Mozilla Otari (or other BYOK) key in AI model settings below to chat—or use the instant workbench above with zero keys.";
+    setStatusBadge("Otari BYOK ready", "amber");
+  } else {
+    status.textContent = "Browser runtime connected with 5 local website actions.";
+    setStatusBadge("Runtime active", "olive");
+  }
+  updateRouterSummary(engine);
+}
+
 function openReviewDialog(content, resolve) {
   const dialog = document.createElement("dialog");
   dialog.className = "assistant-review";
@@ -134,15 +146,13 @@ export async function startAssistant() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first && !needsKey(engine)) first.textContent = GREETING;
 
-    const missingKey = needsKey(engine);
-    if (missingKey) {
-      status.textContent = "Browser runtime ready. Add your Mozilla Otari (or other BYOK) key in AI model settings below to chat—or use the instant workbench above with zero keys.";
-      setStatusBadge("Otari BYOK ready", "amber");
-    } else {
-      status.textContent = "Browser runtime connected with 5 local website actions.";
-      setStatusBadge("Runtime active", "olive");
+    syncAssistantStatus(engine, status);
+    const settingsSlot = document.querySelector('#agent-app [data-ns-slot="settings"]');
+    if (settingsSlot) {
+      const refresh = () => setTimeout(() => syncAssistantStatus(engine, status), 0);
+      settingsSlot.addEventListener("change", refresh);
+      settingsSlot.addEventListener("click", refresh);
     }
-    updateRouterSummary(engine);
 
     if (typeof globalThis.__werkkRecordTrace === "function") {
       globalThis.__werkkRecordTrace({
