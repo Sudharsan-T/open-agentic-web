@@ -103,6 +103,44 @@ class LogicTests(unittest.TestCase):
         procfile = (ROOT / "Procfile").read_text(encoding="utf-8")
         self.assertIn("web: python3 app.py", procfile)
 
+    def test_oaw_bundle_and_docs_sync(self):
+        manifest = json.loads((ROOT / "static" / "agent-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["networks"][0]["name"], "werkk_hiring")
+        self.assertEqual(manifest["networks"][0]["front_man"], "werkk_hiring_assistant")
+        self.assertIn("otari.ai", manifest["llm_router"]["base_url"])
+        self.assertEqual(manifest["peer_policy"]["mode"], "closed")
+        self.assertIn("prepare_application_draft", manifest["actions"]["agentTools"])
+
+        for rel in (
+            "agent-manifest.json",
+            "agent-mcp.json",
+            "links.json",
+            "werkk_hiring.hocon",
+            "werkk_hiring.network.json",
+            "mirror-engine.js",
+            "site-actions.js",
+            "site.js",
+            ".well-known/nsdeploy.json",
+            ".well-known/nsdeploy-agent.json",
+            "bridge/action-bridge.html",
+            "bridge/agent-manifest.json",
+        ):
+            self.assertEqual(
+                (ROOT / "static" / rel).read_bytes(),
+                (ROOT / "docs" / rel).read_bytes(),
+                f"static/{rel} and docs/{rel} must stay in sync",
+            )
+
+        # Ensure OAW runtime mount, trace strip, and no purple/blue hex colors in styles.css
+        css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+        for forbidden_hex in ("#2563eb", "#7c3aed", "#6366f1", "#4f46e5", "#3b82f6", "#8b5cf6"):
+            self.assertNotIn(forbidden_hex, css.lower(), f"purple/blue hex found: {forbidden_hex}")
+        for page in (ROOT / "static" / "index.html", ROOT / "docs" / "index.html"):
+            html = page.read_text(encoding="utf-8")
+            self.assertIn('id="agent-app"', html)
+            self.assertIn('id="traceList"', html)
+            self.assertIn('rel="agent-manifest"', html)
+
     @unittest.skipUnless(shutil.which("node"), "node not available")
     def test_docs_mirror_engine_parity(self):
         script = r"""
@@ -217,9 +255,42 @@ class HttpTests(unittest.TestCase):
         svg_status, _, svg_headers = self.request_status("GET", "/static/favicon.svg")
         self.assertEqual(svg_status, 200)
         self.assertIn("image/svg+xml", svg_headers.get("Content-Type", ""))
-        for bad in ("/static/../app.py", "/static/%2e%2e/app.py", "/static/nonexistent.js"):
+        for bad in (
+            "/static/../app.py",
+            "/static/%2e%2e/app.py",
+            "/static/nonexistent.js",
+            "/runtime/../app.py",
+            "/runtime/%2e%2e/app.py",
+            "/bridge/../app.py",
+        ):
             status, _, _ = self.request_status("GET", bad)
             self.assertEqual(status, 404, f"Expected 404 for {bad}, got {status}")
+
+    def test_oaw_routes_cors_and_mime(self):
+        checks = [
+            ("/agent-manifest.json", "application/json"),
+            ("/werkk_hiring.network.json", "application/json"),
+            ("/links.json", "application/json"),
+            ("/.well-known/nsdeploy.json", "application/json"),
+            ("/.well-known/nsdeploy-agent.json", "application/json"),
+            ("/agent-mcp.json", "application/json"),
+            ("/data/jobs.json", "application/json"),
+            ("/site.js", "javascript"),
+            ("/site-actions.js", "javascript"),
+            ("/mirror-engine.js", "javascript"),
+            ("/runtime/index.js", "javascript"),
+            ("/runtime/generated/graph.gen.mjs", "javascript"),
+            ("/bridge/action-bridge.html", "text/html"),
+            ("/werkk_hiring", "text/html"),
+        ]
+        for path, expected_mime in checks:
+            status, _, headers = self.request_status("GET", path)
+            self.assertEqual(status, 200, f"GET {path} returned {status}")
+            self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*", f"CORS missing on {path}")
+            self.assertIn(expected_mime, headers.get("Content-Type", ""), f"Bad MIME on {path}")
+            hstatus, hbody, _ = self.request_status("HEAD", path)
+            self.assertEqual(hstatus, 200, f"HEAD {path} returned {hstatus}")
+            self.assertEqual(hbody, b"")
 
     def test_agent_call(self):
         status, body = self.post_raw(

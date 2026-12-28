@@ -100,11 +100,9 @@ class WerkkSiteActions {
         additionalProperties: false,
         properties: {
           skills: {
-            oneOf: [
-              { type: "array", items: { type: "string" } },
-              { type: "string" }
-            ],
-            description: "Candidate skills as an array or comma/slash-separated string."
+            type: "array",
+            items: { type: "string" },
+            description: "Candidate skills as an array of strings, e.g. [\"py\", \"postgres\", \"rest api\"]."
           },
           location: {
             type: "string",
@@ -137,11 +135,9 @@ class WerkkSiteActions {
         required: ["skills"],
         properties: {
           skills: {
-            oneOf: [
-              { type: "array", items: { type: "string" } },
-              { type: "string" }
-            ],
-            description: "Candidate skills as an array or comma/slash-separated string."
+            type: "array",
+            items: { type: "string" },
+            description: "Candidate skills as an array of strings."
           },
           job_id: {
             type: "string",
@@ -185,11 +181,9 @@ class WerkkSiteActions {
           role: { type: "string", maxLength: 100, description: "Target role title." },
           company: { type: "string", maxLength: 100, description: "Target company name." },
           skills: {
-            oneOf: [
-              { type: "array", items: { type: "string" } },
-              { type: "string" }
-            ],
-            description: "Up to 3 strongest skills are used."
+            type: "array",
+            items: { type: "string" },
+            description: "Up to 3 strongest skills as an array of strings."
           },
           proof: {
             type: "string",
@@ -217,11 +211,9 @@ class WerkkSiteActions {
             description: "Sample job id from website_get_jobs_and_state."
           },
           skills: {
-            oneOf: [
-              { type: "array", items: { type: "string" } },
-              { type: "string" }
-            ],
-            description: "Skills to include in the draft."
+            type: "array",
+            items: { type: "string" },
+            description: "Skills to include in the draft as an array of strings."
           },
           proof: {
             type: "string",

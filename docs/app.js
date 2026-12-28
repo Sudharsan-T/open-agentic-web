@@ -21,6 +21,49 @@
   let toastTimer = null;
   let debounceTimer = null;
   let dialogController = null;
+  let traceEntries = [];
+
+  function recordTrace(entry) {
+    if (!entry) return;
+    traceEntries.unshift({
+      source: entry.source || "mirror-js",
+      tool: entry.tool || "task",
+      endpoint: entry.endpoint || "",
+      status: String(entry.status || "OK"),
+      latencyMs: Number.isFinite(entry.latencyMs) ? entry.latencyMs : 0,
+      sampleData: Boolean(entry.sampleData)
+    });
+    if (traceEntries.length > 6) traceEntries = traceEntries.slice(0, 6);
+    renderTrace();
+  }
+
+  function renderTrace() {
+    const box = el("traceList");
+    if (!box) return;
+    if (!traceEntries.length) {
+      box.innerHTML = '<p class="trace-empty">Run a task above to record latency, tool name, and sample-data proof.</p>';
+      return;
+    }
+    box.innerHTML = traceEntries.map(item => {
+      const ok = item.status === "OK" || item.status === "READY" || item.status.startsWith("2");
+      const tone = ok ? "olive" : (item.status === "REFUSED" ? "amber" : "rust");
+      const srcTone = item.source === "oaw-runtime" ? "terracotta" : "";
+      return '<div class="trace-row">' +
+        '<div class="trace-left">' +
+          '<span class="chip ' + srcTone + '">' + esc(item.source) + "</span>" +
+          '<span class="trace-tool">' + esc(item.tool) + "</span>" +
+          '<span class="trace-endpoint">' + esc(item.endpoint) + "</span>" +
+        "</div>" +
+        '<div class="trace-right">' +
+          '<span class="chip ' + tone + '">' + esc(item.status) + "</span>" +
+          '<span class="chip">' + esc(item.latencyMs) + " ms</span>" +
+          (item.sampleData ? '<span class="chip amber">sample</span>' : "") +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  globalThis.__werkkRecordTrace = recordTrace;
 
   const el = id => document.getElementById(id);
   const val = id => el(id).value;
@@ -242,6 +285,7 @@
     let result;
     let path = "/api/agent";
 
+    const started = typeof performance !== "undefined" ? performance.now() : Date.now();
     if (kind === "match_jobs") {
       path = "/api/match";
       input = { skills, location: place, role };
@@ -259,6 +303,15 @@
       input = { skills, location: place, role };
       result = { task: "match_jobs", result: M.matchJobs(input, JOBS) };
     }
+    const elapsed = Math.max(0, Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started));
+    recordTrace({
+      source: "mirror-js",
+      tool: task,
+      endpoint: "in-browser · " + path,
+      status: result && result.error ? "REFUSED" : "OK",
+      latencyMs: elapsed,
+      sampleData: true
+    });
 
     lastRawJson = JSON.stringify(result, null, 2);
     el("resTitle").textContent = "Result — " + task + (kind === "agent_match" ? " (envelope)" : "");
@@ -369,6 +422,12 @@
     });
 
     el("resetBtn").addEventListener("click", resetDefaults);
+    if (el("clearTraceBtn")) {
+      el("clearTraceBtn").addEventListener("click", () => {
+        traceEntries = [];
+        renderTrace();
+      });
+    }
     el("copyJsonBtn").addEventListener("click", () => copyText(lastRawJson, "JSON copied"));
     el("copyCurlBtn").addEventListener("click", () => copyText(lastCurl, "curl command copied"));
     el("copyDialogBtn").addEventListener("click", () => copyText(lastDialogJson, "Preview JSON copied"));
@@ -439,6 +498,7 @@
         const data = await r.json();
         if (Array.isArray(data) && data.length) {
           JOBS = data;
+          globalThis.__werkkJobs = data;
           populateJobs(JOBS);
         }
       }

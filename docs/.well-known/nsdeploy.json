@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "werkk_hiring",
+      "front_man": "werkk_hiring_assistant",
+      "aliases": [
+        "werkk_hiring",
+        "werkk_hiring_assistant"
+      ],
+      "url": "werkk_hiring"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

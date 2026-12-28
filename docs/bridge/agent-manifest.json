@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "werkk_hiring"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
