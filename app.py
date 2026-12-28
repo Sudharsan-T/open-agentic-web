@@ -23,9 +23,26 @@ MAX_BODY_BYTES = 65536
 STATIC_TYPES = {
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
     ".html": "text/html; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".hocon": "text/plain; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+}
+
+OAW_ROOT_FILES = {
+    "/agent-manifest.json": "agent-manifest.json",
+    "/agent-mcp.json": "agent-mcp.json",
+    "/links.json": "links.json",
+    "/werkk_hiring.hocon": "werkk_hiring.hocon",
+    "/werkk_hiring.network.json": "werkk_hiring.network.json",
+    "/mirror-engine.js": "mirror-engine.js",
+    "/site-actions.js": "site-actions.js",
+    "/site.js": "site.js",
+    "/.well-known/nsdeploy.json": ".well-known/nsdeploy.json",
+    "/.well-known/nsdeploy-agent.json": ".well-known/nsdeploy-agent.json",
 }
 
 SYNONYMS = {
@@ -169,15 +186,15 @@ def openapi():
             "paths": paths}
 
 
-def resolve_static(url_path):
-    """Return (Path, content_type) for a safe static asset under STATIC_DIR."""
-    rel = unquote(url_path[len("/static/"):])
-    if not rel or ".." in rel or rel.startswith("/"):
+def resolve_under(base_dir, rel_path):
+    """Return (Path, content_type) for a safe file inside base_dir."""
+    rel = unquote(rel_path)
+    if not rel or ".." in rel.split("/") or rel.startswith("/"):
         return None, None
-    static_root = STATIC_DIR.resolve()
-    candidate = (static_root / rel).resolve()
+    root_dir = base_dir.resolve()
+    candidate = (root_dir / rel).resolve()
     try:
-        candidate.relative_to(static_root)
+        candidate.relative_to(root_dir)
     except ValueError:
         return None, None
     if not candidate.is_file():
@@ -186,6 +203,11 @@ def resolve_static(url_path):
     if not ctype:
         return None, None
     return candidate, ctype
+
+
+def resolve_static(url_path):
+    """Return (Path, content_type) for a safe static asset under STATIC_DIR."""
+    return resolve_under(STATIC_DIR, url_path[len("/static/"):])
 
 
 class ReusableHTTPServer(ThreadingHTTPServer):
@@ -217,9 +239,38 @@ class Handler(BaseHTTPRequestHandler):
     def _handle_get_or_head(self, head_only=False):
         parsed = urlparse(self.path)
         path = parsed.path
-        if path == "/":
+        if path in ("/", "/werkk_hiring"):
             html = (STATIC_DIR / "index.html").read_bytes()
             self._send_bytes(html, "text/html; charset=utf-8", head_only=head_only)
+        elif path in OAW_ROOT_FILES:
+            asset, ctype = resolve_under(STATIC_DIR, OAW_ROOT_FILES[path])
+            if asset is None:
+                self.send_json({"error": "not found"}, 404, head_only=head_only)
+            else:
+                self._send_bytes(
+                    asset.read_bytes(),
+                    ctype,
+                    head_only=head_only,
+                    cache_control="no-cache",
+                )
+        elif path == "/data/jobs.json":
+            self._send_bytes(
+                (ROOT / "data" / "jobs.json").read_bytes(),
+                "application/json; charset=utf-8",
+                head_only=head_only,
+                cache_control="no-cache",
+            )
+        elif path.startswith("/runtime/") or path.startswith("/bridge/"):
+            asset, ctype = resolve_under(STATIC_DIR, path.lstrip("/"))
+            if asset is None:
+                self.send_json({"error": "not found"}, 404, head_only=head_only)
+            else:
+                self._send_bytes(
+                    asset.read_bytes(),
+                    ctype,
+                    head_only=head_only,
+                    cache_control="public, max-age=300",
+                )
         elif path.startswith("/static/"):
             asset, ctype = resolve_static(path)
             if asset is None:

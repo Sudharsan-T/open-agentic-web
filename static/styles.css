@@ -1466,3 +1466,252 @@ dialog::backdrop {
   }
   .skeleton { animation: none; }
 }
+
+/* Execution Trace Strip */
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trace-empty {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-3);
+}
+
+.trace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--paper-card);
+  font-size: 0.82rem;
+}
+
+.trace-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.trace-tool {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.trace-endpoint {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.trace-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Open Agentic Web Browser Runtime — Warm Paper Override (zero purple/blue) */
+.assistant-note {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-rule);
+  border-left: 4px solid var(--amber);
+  font-size: 0.87rem;
+  color: var(--ink-2);
+}
+
+.assistant-router-meta {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.assistant-status {
+  margin: 0 0 14px;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+#agent-app {
+  --ns-font: var(--font-sans);
+  --ns-bg: var(--paper-bright);
+  --ns-fg: var(--ink);
+  --ns-primary: var(--terracotta);
+  --ns-accent: var(--amber);
+  --ns-border: var(--rule);
+  --ns-panelbg: var(--paper-card);
+  --ns-msgbg: var(--paper);
+  --ns-muted: var(--ink-3);
+  color: var(--ink);
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+#agent-app.ns-composed-app [data-ns-slot="chat"] {
+  min-height: 520px;
+  height: 600px;
+}
+
+#agent-app .ns-chat {
+  background: var(--paper-bright);
+  border-color: var(--rule-strong);
+}
+
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] {
+  width: auto;
+  min-height: auto;
+}
+
+#agent-app .ns-header {
+  flex-wrap: wrap;
+}
+
+#agent-app .ns-settings-body label {
+  margin: 4px 0;
+  font-weight: 400;
+}
+
+#agent-app .ns-w-label {
+  font-family: inherit;
+}
+
+#agent-app .ns-widget label {
+  margin: 0;
+}
+
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle {
+  font-weight: 400;
+}
+
+#agent-app .ns-w-toggle {
+  font-size: 13px;
+}
+
+#agent-app button {
+  margin: 0;
+  min-height: 44px;
+}
+
+#agent-app .ns-w-choice {
+  color: var(--ink);
+}
+
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover {
+  background: transparent;
+}
+
+#agent-app .ns-consent {
+  background: var(--amber-soft);
+  border-color: var(--amber-rule);
+}
+
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status {
+  display: none;
+}
+
+#agent-app .ns-msg {
+  overflow-wrap: break-word;
+}
+
+#agent-app .ns-consent-actions {
+  flex-wrap: wrap;
+}
+
+#agent-app .ns-consent-actions button {
+  white-space: nowrap;
+}
+
+.assistant-review {
+  max-width: 620px;
+  width: calc(100vw - 24px);
+  max-height: 86vh;
+  overflow: auto;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  background: var(--paper-bright);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.assistant-review h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+}
+
+.assistant-review dl {
+  display: grid;
+  grid-template-columns: fit-content(40%) 1fr;
+  gap: 6px 16px;
+  margin: 14px 0;
+}
+
+.assistant-review dt {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.assistant-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-review details {
+  margin: 12px 0;
+}
+
+.assistant-review pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assistant-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 780px) {
+  .assistant-panels {
+    grid-template-columns: 1fr;
+  }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] {
+    height: 480px;
+    min-height: 420px;
+  }
+  .assistant-review dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .assistant-review dd {
+    margin-bottom: 8px;
+  }
+}

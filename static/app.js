@@ -37,6 +37,50 @@
   let activeController = null;
   let dialogController = null;
   let cachedJobs = [];
+  let traceEntries = [];
+
+  function recordTrace(entry) {
+    if (!entry) return;
+    traceEntries.unshift({
+      source: entry.source || "http-api",
+      tool: entry.tool || "request",
+      endpoint: entry.endpoint || "",
+      status: String(entry.status || "OK"),
+      latencyMs: Number.isFinite(entry.latencyMs) ? entry.latencyMs : 0,
+      sampleData: Boolean(entry.sampleData),
+      at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    });
+    if (traceEntries.length > 6) traceEntries = traceEntries.slice(0, 6);
+    renderTrace();
+  }
+
+  function renderTrace() {
+    const box = el("traceList");
+    if (!box) return;
+    if (!traceEntries.length) {
+      box.innerHTML = '<p class="trace-empty">Run a task above to record latency, tool name, and sample-data proof.</p>';
+      return;
+    }
+    box.innerHTML = traceEntries.map(item => {
+      const ok = item.status.startsWith("2") || item.status === "OK" || item.status === "READY";
+      const tone = ok ? "olive" : (item.status === "REFUSED" ? "amber" : "rust");
+      const srcTone = item.source === "oaw-runtime" ? "terracotta" : "";
+      return '<div class="trace-row">' +
+        '<div class="trace-left">' +
+          '<span class="chip ' + srcTone + '">' + esc(item.source) + "</span>" +
+          '<span class="trace-tool">' + esc(item.tool) + "</span>" +
+          '<span class="trace-endpoint">' + esc(item.endpoint) + "</span>" +
+        "</div>" +
+        '<div class="trace-right">' +
+          '<span class="chip ' + tone + '">' + esc(item.status) + "</span>" +
+          '<span class="chip">' + esc(item.latencyMs) + " ms</span>" +
+          (item.sampleData ? '<span class="chip amber">sample</span>' : "") +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  globalThis.__werkkRecordTrace = recordTrace;
 
   function esc(s) {
     return String(s ?? "")
@@ -355,10 +399,26 @@
         '<span class="chip">endpoint: ' + esc(path) + "</span>" +
         (isSample ? '<span class="chip amber">sample_data: true</span>' : "");
       el("resSub").textContent = r.ok ? "Live response from POST " + path : "Server returned HTTP " + r.status;
+      recordTrace({
+        source: "http-api",
+        tool: label,
+        endpoint: "POST " + path,
+        status: "HTTP " + r.status,
+        latencyMs: elapsed,
+        sampleData: isSample
+      });
       renderPayload(kind === "agent" ? "agent" : label, data);
       if (!r.ok) toast("Request returned HTTP " + r.status, true);
     } catch (err) {
       if (err && err.name === "AbortError") return;
+      recordTrace({
+        source: "http-api",
+        tool: label,
+        endpoint: "POST " + path,
+        status: "ERR",
+        latencyMs: Math.round(performance.now() - started),
+        sampleData: false
+      });
       lastRawJson = JSON.stringify({ error: String((err && err.message) || err) }, null, 2);
       el("out").innerHTML = highlightJson(lastRawJson);
       el("meta").innerHTML = '<span class="chip rust">network error</span><span class="chip">endpoint: ' + esc(path) + "</span>";
@@ -454,6 +514,12 @@
     });
 
     el("resetBtn").addEventListener("click", resetDefaults);
+    if (el("clearTraceBtn")) {
+      el("clearTraceBtn").addEventListener("click", () => {
+        traceEntries = [];
+        renderTrace();
+      });
+    }
     el("copyJsonBtn").addEventListener("click", () => copyText(lastRawJson, "JSON copied"));
     el("copyCurlBtn").addEventListener("click", () => copyText(lastCurl, "curl command copied"));
     el("copyDialogBtn").addEventListener("click", () => copyText(lastDialogJson, "Preview JSON copied"));
@@ -523,6 +589,7 @@
         const d = await r.json();
         if (Array.isArray(d.jobs) && d.jobs.length) {
           cachedJobs = d.jobs;
+          globalThis.__werkkJobs = d.jobs;
           const sel = el("jobId");
           const prev = sel.value;
           sel.innerHTML = "";

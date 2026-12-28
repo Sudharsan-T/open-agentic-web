@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Werkk Hiring Agents — Open Agentic Web</title>
-  <meta name="description" content="A hiring service that both humans and AI agents can call over plain HTTP. Match jobs, check fit, and draft a short intro.">
+  <meta name="description" content="A hiring service that both humans and AI agents can call over plain HTTP or the Open Agentic Web browser runtime. Match jobs, check fit, and draft a short intro.">
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="agent-manifest" href="/agent-manifest.json">
   <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/site.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -31,6 +33,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a class="nav-link" href="#workbench">Workbench</a>
         <a class="nav-link" href="#results">Result</a>
+        <a class="nav-link" href="#assistant">Assistant</a>
         <a class="nav-link" href="#endpoints">Routes</a>
         <span class="status-pill status-desktop"><span class="dot" aria-hidden="true"></span>Live HTTP API</span>
       </nav>
@@ -181,6 +184,19 @@
           </div>
         </section>
 
+        <section class="card" aria-labelledby="traceTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="traceTitle" class="card-title">Execution trace</h2>
+              <p class="card-sub">Live tool, status, latency, and dataset proof across HTTP and browser-runtime calls.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="clearTraceBtn">Clear</button>
+          </div>
+          <div id="traceList" class="trace-list" aria-live="polite">
+            <p class="trace-empty">Run a task above to record latency, tool name, and sample-data proof.</p>
+          </div>
+        </section>
+
         <section class="card" aria-labelledby="curlTitle">
           <div class="card-head">
             <div>
@@ -203,16 +219,66 @@
       </div>
     </div>
 
+    <section id="assistant" class="section card assistant" aria-labelledby="assistant-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="assistant-heading" class="card-title">Open Agentic Web browser assistant</h2>
+          <p class="card-sub">Runs <code>werkk_hiring.network.json</code> directly in your browser with Mozilla Otari as the default BYOK router.</p>
+        </div>
+        <span id="assistant-key-pill" class="chip amber">Loading runtime…</span>
+      </div>
+      <p class="assistant-note">
+        <strong>Zero host-paid LLM calls:</strong> your messages and selected sample data go only to the LLM provider you configure in AI model settings below.
+        Simulated application drafts always ask for confirmation first and stay in tab memory only.
+      </p>
+      <p id="assistant-router-info" class="assistant-router-meta">Router: https://api.otari.ai/api/v1</p>
+      <p id="assistant-status" class="assistant-status" role="status">Connecting the browser runtime… If this message stays, the workbench and HTTP API above still work directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
     <section id="endpoints" class="section card" aria-labelledby="endpointsTitle">
       <div class="card-head">
         <div>
           <h2 id="endpointsTitle" class="card-title">Discovery &amp; API routes</h2>
-          <p class="card-sub">Other agents can read the manifest directly or invoke any task via <code>POST /api/agent</code>.</p>
+          <p class="card-sub">Other agents can load <code>/agent-manifest.json</code>, inspect <code>/.well-known/agent.json</code>, or call <code>POST /api/agent</code>.</p>
         </div>
         <span class="chip olive">CORS enabled · Zero keys</span>
       </div>
 
       <div class="endpoint-grid">
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/agent-manifest.json">/agent-manifest.json</a>
+            </div>
+            <p class="endpoint-desc">Open Agentic Web MVP 0.3 manifest naming the network, Otari BYOK router, peer policy, and actions.</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/agent-manifest.json">Preview JSON</button>
+          </div>
+        </div>
+
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/werkk_hiring.network.json">/werkk_hiring.network.json</a>
+            </div>
+            <p class="endpoint-desc">Resolved data-only agent network executed by the browser runtime (front agent + 5 website tools).</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/werkk_hiring.network.json">Preview JSON</button>
+          </div>
+        </div>
+
         <div class="endpoint-item">
           <div>
             <div class="endpoint-row">
