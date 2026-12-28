@@ -1,0 +1,81 @@
+{
+  "brand": "Werkk Hiring Agents",
+  "networks": [
+    {
+      "name": "werkk_hiring",
+      "front_man": "werkk_hiring_assistant",
+      "hocon": "./werkk_hiring.network.json",
+      "description": "Match 5 sample jobs with synonym normalization, check fit for a role, draft an intro from supplied facts, or prepare a simulated application draft after confirmation.",
+      "tags": [
+        "hiring",
+        "careers",
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Match jobs for python, postgres, and rest api in Bengaluru.",
+        "Check my fit for sample-backend-1 with py and fastapi.",
+        "Draft a short intro for Backend Engineer at Acme Sample using only my real facts.",
+        "Prepare a simulated application draft for sample-backend-1 as Sudharsan."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Self-contained hiring assistant. Contacts no external partner sites; executes only same-site actions and the visitor-chosen LLM router."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "werkk_hiring",
+    "front_man": "werkk_hiring_assistant",
+    "available": false,
+    "reason": "This bundle publishes local browser actions plus plain HTTP endpoints at /api/match, /api/fit, /api/intro, and /api/agent."
+  },
+  "theme": {
+    "primary": "#9f3a1a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "werkk_hiring",
+        "front_man": "werkk_hiring_assistant",
+        "aliases": [
+          "werkk_hiring",
+          "werkk_hiring_assistant"
+        ],
+        "url": "werkk_hiring"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_jobs_and_state",
+      "match_jobs",
+      "check_fit",
+      "draft_intro",
+      "prepare_application_draft"
+    ]
+  }
+}

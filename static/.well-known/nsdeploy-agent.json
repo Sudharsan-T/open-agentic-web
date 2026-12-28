@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "werkk_hiring",
+  "front_man": "werkk_hiring_assistant",
+  "available": false,
+  "reason": "This bundle publishes local browser actions plus plain HTTP endpoints at /api/match, /api/fit, /api/intro, and /api/agent."
+}
