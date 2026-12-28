@@ -18,7 +18,7 @@
       <div class="brand-row">
         <a class="brand" href="#top">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>
               <circle cx="12" cy="12" r="4.2"/>
             </svg>
@@ -31,9 +31,10 @@
         <span class="status-pill status-mobile"><span class="dot" aria-hidden="true"></span>Live API</span>
       </div>
       <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link" href="#flow-stage">Flow</a>
         <a class="nav-link" href="#workbench">Workbench</a>
-        <a class="nav-link" href="#results">Result</a>
         <a class="nav-link" href="#assistant">Assistant</a>
+        <a class="nav-link" href="#why-matters">Paths</a>
         <a class="nav-link" href="#endpoints">Routes</a>
         <span class="status-pill status-desktop"><span class="dot" aria-hidden="true"></span>Live HTTP API</span>
       </nav>
@@ -41,46 +42,156 @@
   </header>
 
   <main id="main" class="wrap">
-    <div class="masthead-meta">
-      <span>Plain HTTP Agent Contract</span>
+    <div class="masthead-meta stagger">
+      <span>Plain HTTP + Open Agentic Web MVP 0.3</span>
       <span><strong>Sample Dataset</strong> · 5 Roles · Zero API Keys</span>
     </div>
 
-    <section id="top" class="hero" aria-labelledby="hero-title">
-      <div>
+    <section id="top" class="hero stagger stagger-1" aria-labelledby="hero-title">
+      <div class="hero-copy">
         <div class="eyebrow-row">
-          <span class="eyebrow">Human &amp; Agent Surface</span>
-          <span class="eyebrow amber">Python Stdlib Only</span>
+          <span class="eyebrow coral">Human &amp; Agent Surface</span>
+          <span class="eyebrow yellow">Zero-Key Demo</span>
+          <span class="eyebrow peach">Python Stdlib Only</span>
         </div>
         <h1 id="hero-title">Hiring help that other agents can call</h1>
-        <p class="lead">
-          One small service with three clear tasks: match sample jobs, check fit for one role, and draft a short intro from supplied facts.
-          Built so both people and AI agents share a single plain HTTP contract.
+        <p class="hero-hook">
+          One transparent hiring contract with three deterministic tasks: match sample jobs, check role fit, and draft a factual intro.
+          Shared cleanly between humans in the browser and AI agents calling <code>POST /api/agent</code>.
         </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#workbench">Open workbench →</a>
+          <a class="btn btn-secondary" href="#flow-stage">Step through the flow</a>
+        </div>
       </div>
-      <aside class="notice" aria-label="Runtime note">
-        <strong class="notice-title">Honest runtime note</strong>
-        Responses run against the 5 sample records in <code>data/jobs.json</code> so every flow is inspectable end to end.
-        Auth is <code>none for this demo</code>. Read <code>/.well-known/agent.json</code> or send a JSON POST to <code>/api/agent</code>.
+      <aside class="notice" aria-label="Honest runtime note">
+        <div>
+          <strong class="notice-title">Honest runtime note</strong>
+          <p class="notice-body">
+            Every response runs against the 5 sample records in <code>data/jobs.json</code> so the entire flow is inspectable end to end.
+            Auth is <code>none for this demo</code>. Read <code>/.well-known/agent.json</code> or send a JSON POST to <code>/api/agent</code>.
+          </p>
+        </div>
+        <div class="notice-facts" aria-label="Service facts">
+          <div class="notice-stat">
+            <b>5</b>
+            <span>Sample jobs</span>
+          </div>
+          <div class="notice-stat">
+            <b>3</b>
+            <span>HTTP tasks</span>
+          </div>
+          <div class="notice-stat">
+            <b>0</b>
+            <span>API keys</span>
+          </div>
+        </div>
       </aside>
     </section>
 
-    <section aria-label="Available tasks" class="task-strip">
-      <button type="button" class="task-tile active" data-task-tile="match">
+    <section id="flow-stage" class="flow-card stagger stagger-2" aria-labelledby="flow-title">
+      <div class="flow-head">
+        <div>
+          <span class="eyebrow yellow">Interactive Visual Trace</span>
+          <h2 id="flow-title" class="flow-title">How one hiring request travels from contract to action</h2>
+          <p class="flow-sub">Click any numbered node, or use Back / Next (or ← / → keys) to inspect what happens live with your current inputs.</p>
+        </div>
+        <div class="pill-toggle" role="group" aria-label="Trace perspective">
+          <button type="button" class="pill-toggle-btn active" id="modeHumanBtn" aria-pressed="true">Human flow</button>
+          <button type="button" class="pill-toggle-btn" id="modeAgentBtn" aria-pressed="false">Agent API</button>
+        </div>
+      </div>
+
+      <div class="flow-track" id="flowTrack" role="tablist" aria-label="Pipeline steps">
+        <button type="button" class="flow-node active" role="tab" aria-selected="true" data-flow-step="0">
+          <span class="flow-node-top">
+            <span class="flow-num">01</span>
+            <span class="flow-node-tag">GET</span>
+          </span>
+          <span class="flow-node-title">Discover</span>
+          <span class="flow-node-mini">agent-manifest.json</span>
+        </button>
+        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="1">
+          <span class="flow-node-top">
+            <span class="flow-num">02</span>
+            <span class="flow-node-tag">PURE</span>
+          </span>
+          <span class="flow-node-title">Normalize</span>
+          <span class="flow-node-mini" id="flowMiniSkills">py → python</span>
+        </button>
+        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="2">
+          <span class="flow-node-top">
+            <span class="flow-num">03</span>
+            <span class="flow-node-tag">POST</span>
+          </span>
+          <span class="flow-node-title">Score</span>
+          <span class="flow-node-mini" id="flowMiniScore">match_jobs</span>
+        </button>
+        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="3">
+          <span class="flow-node-top">
+            <span class="flow-num">04</span>
+            <span class="flow-node-tag">FIT</span>
+          </span>
+          <span class="flow-node-title">Inspect</span>
+          <span class="flow-node-mini" id="flowMiniJob">sample-backend-1</span>
+        </button>
+        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="4">
+          <span class="flow-node-top">
+            <span class="flow-num">05</span>
+            <span class="flow-node-tag">ACT</span>
+          </span>
+          <span class="flow-node-title">Draft</span>
+          <span class="flow-node-mini">confirm gate</span>
+        </button>
+      </div>
+
+      <div class="flow-stage-panel" aria-live="polite">
+        <div>
+          <span class="flow-caption-eyebrow" id="flowCaptionEyebrow">Step 1 of 5 · Discovery</span>
+          <h3 class="flow-caption-title" id="flowCaptionTitle">Any agent reads the contract before calling</h3>
+          <p class="flow-caption-text" id="flowCaptionText">
+            Both human browsers and external agents start by reading the CORS-open manifest and network spec — zero guesswork, zero scraping.
+          </p>
+        </div>
+        <pre class="flow-live-box" id="flowLiveBox">GET /agent-manifest.json
+GET /.well-known/agent.json</pre>
+      </div>
+
+      <div class="flow-controls">
+        <div class="flow-progress">
+          <span class="flow-dots" id="flowDots" aria-hidden="true">
+            <span class="flow-dot active"></span>
+            <span class="flow-dot"></span>
+            <span class="flow-dot"></span>
+            <span class="flow-dot"></span>
+            <span class="flow-dot"></span>
+          </span>
+          <span id="flowProgressLabel">1 / 5</span>
+        </div>
+        <div class="flow-nav-btns">
+          <button type="button" class="btn btn-secondary btn-sm" id="flowBackBtn">← Back</button>
+          <button type="button" class="btn btn-primary btn-sm" id="flowNextBtn">Next →</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="flowRunStepBtn">Run step</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Segmented task stepper" class="task-strip stagger stagger-3">
+      <button type="button" class="task-tile active" data-task-tile="match" aria-pressed="true">
         <span class="task-tile-top">
           <span class="task-name"><span class="task-index">01</span>match_jobs</span>
           <span class="method-pill method-post">POST</span>
         </span>
         <span class="task-desc">Rank sample jobs by skill overlap, preferred location, and target role.</span>
       </button>
-      <button type="button" class="task-tile" data-task-tile="fit">
+      <button type="button" class="task-tile" data-task-tile="fit" aria-pressed="false">
         <span class="task-tile-top">
           <span class="task-name"><span class="task-index">02</span>check_fit</span>
           <span class="method-pill method-post">POST</span>
         </span>
         <span class="task-desc">Score one selected role and list matched vs. missing skills clearly.</span>
       </button>
-      <button type="button" class="task-tile" data-task-tile="intro">
+      <button type="button" class="task-tile" data-task-tile="intro" aria-pressed="false">
         <span class="task-tile-top">
           <span class="task-name"><span class="task-index">03</span>draft_intro</span>
           <span class="method-pill method-post">POST</span>
@@ -89,12 +200,12 @@
       </button>
     </section>
 
-    <div class="workbench">
+    <div class="workbench stagger stagger-4">
       <section id="workbench" class="card" aria-labelledby="workbench-title">
         <div class="card-head">
           <div>
             <h2 id="workbench-title" class="card-title">Request inputs</h2>
-            <p class="card-sub">Edit details below; changes refresh the active view automatically.</p>
+            <p class="card-sub">Edit details below; changes refresh the active view and flow trace automatically.</p>
           </div>
           <span class="method-pill method-post">JSON body</span>
         </div>
@@ -219,6 +330,62 @@
       </div>
     </div>
 
+    <section id="why-matters" class="section card" aria-labelledby="whyTitle">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow coral why-eyebrow">Why It Matters</span>
+          <h2 id="whyTitle" class="card-title">One honest hiring workflow, built for both people and agents</h2>
+          <p class="card-sub">Most hiring sites trap actions behind brittle forms. This repo keeps one deterministic contract across UI, browser runtime, and REST.</p>
+        </div>
+        <span class="chip mint">Parity tested</span>
+      </div>
+
+      <div class="why-grid">
+        <article class="why-item accent-yellow">
+          <span class="why-kicker">01 · Shared Contract</span>
+          <h3>No duplicate business rules</h3>
+          <p>Python <code>app.py</code> and JS <code>mirror-engine.js</code> pass automated parity tests so humans and agents always see identical scores and skill aliases.</p>
+        </article>
+        <article class="why-item accent-mint">
+          <span class="why-kicker">02 · Grounded Safety</span>
+          <h3>Zero hallucinated claims</h3>
+          <p>Every response flags <code>sample_data: true</code>, intros echo only supplied proof, and simulated application drafts stay in tab memory behind a confirm dialog.</p>
+        </article>
+        <article class="why-item accent-peach">
+          <span class="why-kicker">03 · Zero Lock-In</span>
+          <h3>Stdlib server + BYOK runtime</h3>
+          <p>Runs with zero pip installs, zero API keys for core flows, strict CSP headers, rate limiting, and optional Mozilla Otari BYOK chat in the browser.</p>
+        </article>
+      </div>
+
+      <div class="path-grid" aria-label="Decision paths">
+        <a class="path-card" href="#workbench">
+          <div>
+            <span class="eyebrow yellow">Path A · Human</span>
+            <h3>Explore the workbench</h3>
+            <p>Edit skills, watch live alias normalization, compare matched vs. missing skills, and copy a factual intro in under 10 seconds.</p>
+          </div>
+          <span class="path-cta">Go to workbench →</span>
+        </a>
+        <a class="path-card" href="#endpoints">
+          <div>
+            <span class="eyebrow mint">Path B · Agent / Script</span>
+            <h3>Call the HTTP contract</h3>
+            <p>Inspect <code>/.well-known/agent.json</code>, <code>/openapi.json</code>, or send a JSON POST directly to <code>/api/agent</code> with zero auth.</p>
+          </div>
+          <span class="path-cta">Inspect routes →</span>
+        </a>
+        <a class="path-card" href="#assistant">
+          <div>
+            <span class="eyebrow coral">Path C · Browser Runtime</span>
+            <h3>Open the OAW assistant</h3>
+            <p>Run <code>werkk_hiring.network.json</code> directly in your browser using Mozilla Otari as the default BYOK router.</p>
+          </div>
+          <span class="path-cta">Open assistant →</span>
+        </a>
+      </div>
+    </section>
+
     <section id="assistant" class="section card assistant" aria-labelledby="assistant-heading">
       <div class="card-head">
         <div>
@@ -249,7 +416,7 @@
           <h2 id="endpointsTitle" class="card-title">Discovery &amp; API routes</h2>
           <p class="card-sub">Other agents can load <code>/agent-manifest.json</code>, inspect <code>/.well-known/agent.json</code>, or call <code>POST /api/agent</code>.</p>
         </div>
-        <span class="chip olive">CORS enabled · Zero keys</span>
+        <span class="chip mint">CORS enabled · Rate limited</span>
       </div>
 
       <div class="endpoint-grid">

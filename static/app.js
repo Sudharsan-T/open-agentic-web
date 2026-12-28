@@ -38,6 +38,172 @@
   let dialogController = null;
   let cachedJobs = [];
   let traceEntries = [];
+  let flowStep = 0;
+  let flowMode = "human";
+  let lastResultData = null;
+  let lastResultTask = "match_jobs";
+
+  function esc(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function buildFlowSteps() {
+    const skills = parseSkillsDetailed();
+    const skillSummary = skills.length
+      ? skills.slice(0, 4).map(s => (s.aliased ? s.raw + " → " + s.canonical : s.canonical)).join(", ")
+      : "(enter skills below)";
+    const miniSkill = skills.find(s => s.aliased)
+      ? skills.find(s => s.aliased).raw + " → " + skills.find(s => s.aliased).canonical
+      : (skills[0] ? skills[0].canonical : "alias map");
+    const job = selectedJob();
+    const topJob = (lastResultTask === "match_jobs" || lastResultTask === "match") && lastResultData
+      ? (((lastResultData.result || lastResultData).jobs || [])[0] || null)
+      : null;
+    const scoreText = topJob ? (topJob.score + "% top") : "match_jobs";
+    const place = val("place").trim() || "any";
+    const role = val("role").trim() || "any";
+    const name = val("name").trim() || "I";
+
+    const human = [
+      {
+        eyebrow: "Step 1 of 5 · Discovery",
+        title: "Read the open contract first",
+        text: "Humans open the page and agents fetch the same CORS-open manifest. No scraping, no API key, no hidden rules.",
+        box: "GET /agent-manifest.json\nGET /.well-known/agent.json\n→ tasks: [match_jobs, check_fit, draft_intro]\n→ auth: none for this demo",
+        action: () => inspectEndpoint("/.well-known/agent.json", el("flowRunStepBtn"))
+      },
+      {
+        eyebrow: "Step 2 of 5 · Normalize",
+        title: "Clean & map skill aliases deterministically",
+        text: "Shorthand like py, postgres, or rest api is normalized identically in Python and JS before any scoring runs.",
+        box: "Raw input: " + (val("skills").trim() || "(empty)") + "\nNormalized: " + skillSummary,
+        action: () => { el("skills").focus(); el("workbench").scrollIntoView({ behavior: "smooth" }); }
+      },
+      {
+        eyebrow: "Step 3 of 5 · Score",
+        title: "Rank the 5 sample jobs transparently",
+        text: "Overlap score = matched / required skills, plus +10 for location match and +10 for target role match.",
+        box: "Inputs: place=" + place + ", role=" + role + "\n" + (topJob
+          ? "Top match: " + topJob.title + " (" + topJob.company + ") — " + topJob.score + "%"
+          : "Run match_jobs to rank the 5 sample roles."),
+        action: () => run("match")
+      },
+      {
+        eyebrow: "Step 4 of 5 · Inspect Fit",
+        title: "See matched vs. missing skills for one role",
+        text: "Click Check fit on any job card to get a clear verdict (strong / possible / weak) and the exact skills to highlight or learn.",
+        box: "Selected role: " + job.id + "\n" + job.title + " · " + job.company + "\n→ POST /api/fit",
+        action: () => run("fit")
+      },
+      {
+        eyebrow: "Step 5 of 5 · Draft & Confirm",
+        title: "Generate a factual intro or confirmed tab-only draft",
+        text: "draft_intro echoes only your supplied name, skills, and proof line. Browser-runtime drafts always require confirmation and never send externally.",
+        box: "Speaker: " + name + "\nRole: " + job.title + " at " + job.company + "\nSide effect: none (tab memory only)",
+        action: () => run("intro")
+      }
+    ];
+
+    const agent = [
+      {
+        eyebrow: "Step 1 of 5 · Manifest",
+        title: "Fetch OAW MVP 0.3 & OpenAPI descriptors",
+        text: "Caller agents inspect capabilities, default BYOK router (Mozilla Otari), closed peer policy, and strict CORS headers.",
+        box: "GET /agent-manifest.json  → HTTP 200\nGET /werkk_hiring.network.json → HTTP 200\nGET /openapi.json → OpenAPI 3.0.0",
+        action: () => inspectEndpoint("/agent-manifest.json", el("flowRunStepBtn"))
+      },
+      {
+        eyebrow: "Step 2 of 5 · Pure Transform",
+        title: "Bounded clean_skills() prevents abuse",
+        text: "Server deduplicates in O(N), caps skill count (64) and field length (300 chars), and enforces 64 KB POST limit.",
+        box: JSON.stringify({ skills: rawSkills().slice(0, 6), normalized: skills.slice(0, 6).map(s => s.canonical) }, null, 2),
+        action: () => { setTab("json"); run("match"); }
+      },
+      {
+        eyebrow: "Step 3 of 5 · Tool Call",
+        title: "Invoke match_jobs via /api/match or /api/agent",
+        text: "Rate-limited sliding window (60 req/60s default) returns structured JSON tagged with sample_data: true.",
+        box: JSON.stringify({ task: "match_jobs", input: { skills: rawSkills().slice(0, 5), location: place, role } }, null, 2),
+        action: () => run("agent")
+      },
+      {
+        eyebrow: "Step 4 of 5 · Fit Contract",
+        title: "Deterministic JSON verdict for one job_id",
+        text: "Returns 404 safely on unknown job_id (clipped to 80 chars) or structured matched_skills, missing_skills, and next_step.",
+        box: JSON.stringify({ skills: rawSkills().slice(0, 5), job_id: job.id }, null, 2),
+        action: () => { setTab("json"); run("fit"); }
+      },
+      {
+        eyebrow: "Step 5 of 5 · Confirm Gate",
+        title: "Irreversible browser action stays gated",
+        text: "website_prepare_application_draft is marked effect: 'irreversible', triggering the native browser review modal before saving locally.",
+        box: JSON.stringify({ action: "website_prepare_application_draft", effect: "irreversible", storage: "tab-memory-only" }, null, 2),
+        action: () => el("assistant").scrollIntoView({ behavior: "smooth" })
+      }
+    ];
+
+    if (el("flowMiniSkills")) el("flowMiniSkills").textContent = miniSkill;
+    if (el("flowMiniScore")) el("flowMiniScore").textContent = scoreText;
+    if (el("flowMiniJob")) el("flowMiniJob").textContent = job.id;
+
+    return flowMode === "agent" ? agent : human;
+  }
+
+  function renderFlowStage() {
+    const steps = buildFlowSteps();
+    const idx = Math.max(0, Math.min(steps.length - 1, flowStep));
+    flowStep = idx;
+    const step = steps[idx];
+
+    if (el("flowCaptionEyebrow")) el("flowCaptionEyebrow").textContent = step.eyebrow;
+    if (el("flowCaptionTitle")) el("flowCaptionTitle").textContent = step.title;
+    if (el("flowCaptionText")) el("flowCaptionText").textContent = step.text;
+    if (el("flowLiveBox")) el("flowLiveBox").textContent = step.box;
+    if (el("flowProgressLabel")) el("flowProgressLabel").textContent = (idx + 1) + " / " + steps.length;
+
+    document.querySelectorAll("[data-flow-step]").forEach(btn => {
+      const n = Number(btn.getAttribute("data-flow-step"));
+      const isActive = n === idx;
+      btn.classList.toggle("active", isActive);
+      btn.classList.toggle("visited", n < idx);
+      btn.setAttribute("aria-selected", String(isActive));
+      btn.tabIndex = isActive ? 0 : -1;
+    });
+
+    const dots = el("flowDots");
+    if (dots) {
+      dots.querySelectorAll(".flow-dot").forEach((d, i) => {
+        d.classList.toggle("active", i === idx);
+        d.classList.toggle("done", i < idx);
+      });
+    }
+
+    if (el("flowBackBtn")) el("flowBackBtn").disabled = idx === 0;
+    if (el("flowNextBtn")) el("flowNextBtn").disabled = idx === steps.length - 1;
+  }
+
+  function setFlowStep(idx) {
+    flowStep = Math.max(0, Math.min(4, idx));
+    renderFlowStage();
+  }
+
+  function setFlowMode(mode) {
+    flowMode = mode === "agent" ? "agent" : "human";
+    if (el("modeHumanBtn")) {
+      el("modeHumanBtn").classList.toggle("active", flowMode === "human");
+      el("modeHumanBtn").setAttribute("aria-pressed", String(flowMode === "human"));
+    }
+    if (el("modeAgentBtn")) {
+      el("modeAgentBtn").classList.toggle("active", flowMode === "agent");
+      el("modeAgentBtn").setAttribute("aria-pressed", String(flowMode === "agent"));
+    }
+    renderFlowStage();
+  }
 
   function recordTrace(entry) {
     if (!entry) return;
@@ -81,14 +247,6 @@
   }
 
   globalThis.__werkkRecordTrace = recordTrace;
-
-  function esc(s) {
-    return String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
 
   function highlightJson(obj) {
     const text = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
@@ -268,11 +426,12 @@
         const matched = (j.matched_skills || []).map(s => '<span class="chip olive">' + esc(s) + "</span>").join("");
         const missing = (j.missing_skills || []).map(s => '<span class="chip rust">' + esc(s) + "</span>").join("");
         const reasons = (j.reasons || []).map(r => "<li>" + esc(r) + "</li>").join("");
-        return '<article class="job-card">' +
-          '<div class="job-top"><div><h3 class="job-title">' + esc(j.title) + "</h3>" +
-          '<div class="job-meta">' + esc(j.company) + " · " + esc(j.location) + ' · <span class="inline-code">' + esc(j.id) + "</span></div></div>" +
-          '<span class="score-badge score-' + tone + '">' + esc(j.score) + "% match</span></div>" +
-          '<div class="meter ' + tone + '" role="progressbar" aria-valuenow="' + esc(j.score) + '" aria-valuemin="0" aria-valuemax="100" aria-label="Match score for ' + esc(j.title) + '"><span style="width:' + Math.max(0, Math.min(100, j.score || 0)) + '%"></span></div>' +
+          const pct = Math.max(0, Math.min(100, Number(j.score) || 0));
+          return '<article class="job-card">' +
+            '<div class="job-top"><div><h3 class="job-title">' + esc(j.title) + "</h3>" +
+            '<div class="job-meta">' + esc(j.company) + " · " + esc(j.location) + ' · <span class="inline-code">' + esc(j.id) + "</span></div></div>" +
+            '<span class="score-badge score-' + tone + '">' + esc(pct) + "% match</span></div>" +
+            '<div class="meter ' + tone + '" role="progressbar" aria-valuenow="' + esc(pct) + '" aria-valuemin="0" aria-valuemax="100" aria-label="Match score for ' + esc(j.title) + '"><span style="width:' + pct + '%"></span></div>' +
           '<div class="chip-row">' + matched + missing + "</div>" +
           (reasons ? '<ul class="reason-list">' + reasons + "</ul>" : "") +
           '<div class="job-actions">' +
@@ -301,13 +460,14 @@
       const tone = scoreTone(inner.score || 0);
       const matched = inner.matched_skills || [];
       const missing = inner.missing_skills || [];
+      const fitPct = Math.max(0, Math.min(100, Number(inner.score) || 0));
       box.innerHTML = '<article class="fit-card">' +
         '<div class="verdict-banner ' + tone + '">' +
           '<div><div class="verdict-label">' + esc(inner.verdict || "fit check") + "</div>" +
           "<strong>" + esc(inner.title) + " · " + esc(inner.company) + "</strong></div>" +
-          '<span class="score-badge score-' + tone + '">' + esc(inner.score) + "%</span>" +
+          '<span class="score-badge score-' + tone + '">' + esc(fitPct) + "%</span>" +
         "</div>" +
-        '<div class="meter ' + tone + '" role="progressbar" aria-valuenow="' + esc(inner.score) + '" aria-valuemin="0" aria-valuemax="100" aria-label="Fit score"><span style="width:' + Math.max(0, Math.min(100, inner.score || 0)) + '%"></span></div>' +
+        '<div class="meter ' + tone + '" role="progressbar" aria-valuenow="' + esc(fitPct) + '" aria-valuemin="0" aria-valuemax="100" aria-label="Fit score"><span style="width:' + fitPct + '%"></span></div>' +
         '<div class="fit-section-label">Matched skills</div>' +
         '<div class="chip-row">' + (matched.length ? matched.map(s => '<span class="chip olive">' + esc(s) + "</span>").join("") : '<span class="chip empty">None matched</span>') + "</div>" +
         '<div class="fit-section-label">Missing skills</div>' +
@@ -390,8 +550,11 @@
       const elapsed = Math.round(performance.now() - started);
       const data = await r.json();
       if (activeController !== controller) return;
+      lastResultData = data;
+      lastResultTask = kind === "agent" ? "agent" : label;
       lastRawJson = JSON.stringify(data, null, 2);
       el("out").innerHTML = highlightJson(data);
+      renderFlowStage();
       const isSample = Boolean(data && (data.sample_data || (data.result && data.result.sample_data)));
       el("meta").innerHTML =
         '<span class="chip ' + (r.ok ? "olive" : "rust") + '">HTTP ' + r.status + "</span>" +
@@ -520,6 +683,30 @@
         renderTrace();
       });
     }
+
+    document.querySelectorAll("[data-flow-step]").forEach(btn => {
+      btn.addEventListener("click", () => setFlowStep(Number(btn.getAttribute("data-flow-step"))));
+      btn.addEventListener("keydown", e => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
+          e.preventDefault();
+          const cur = Number(btn.getAttribute("data-flow-step"));
+          const next = e.key === "Home" ? 0 : e.key === "End" ? 4 : (e.key === "ArrowRight" ? Math.min(4, cur + 1) : Math.max(0, cur - 1));
+          setFlowStep(next);
+          const target = document.querySelector('[data-flow-step="' + next + '"]');
+          if (target) target.focus();
+        }
+      });
+    });
+    if (el("flowBackBtn")) el("flowBackBtn").addEventListener("click", () => setFlowStep(flowStep - 1));
+    if (el("flowNextBtn")) el("flowNextBtn").addEventListener("click", () => setFlowStep(flowStep + 1));
+    if (el("flowRunStepBtn")) {
+      el("flowRunStepBtn").addEventListener("click", () => {
+        const steps = buildFlowSteps();
+        if (steps[flowStep] && typeof steps[flowStep].action === "function") steps[flowStep].action();
+      });
+    }
+    if (el("modeHumanBtn")) el("modeHumanBtn").addEventListener("click", () => setFlowMode("human"));
+    if (el("modeAgentBtn")) el("modeAgentBtn").addEventListener("click", () => setFlowMode("agent"));
     el("copyJsonBtn").addEventListener("click", () => copyText(lastRawJson, "JSON copied"));
     el("copyCurlBtn").addEventListener("click", () => copyText(lastCurl, "curl command copied"));
     el("copyDialogBtn").addEventListener("click", () => copyText(lastDialogJson, "Preview JSON copied"));
@@ -565,17 +752,21 @@
 
     el("skills").addEventListener("input", () => {
       renderSkillPreview();
+      renderFlowStage();
       scheduleLiveRefresh();
     });
-    el("place").addEventListener("input", scheduleLiveRefresh);
-    el("role").addEventListener("input", scheduleLiveRefresh);
+    el("place").addEventListener("input", () => { renderFlowStage(); scheduleLiveRefresh(); });
+    el("role").addEventListener("input", () => { renderFlowStage(); scheduleLiveRefresh(); });
     el("name").addEventListener("input", () => {
+      renderFlowStage();
       if (lastKind === "intro") scheduleLiveRefresh();
     });
     el("proof").addEventListener("input", () => {
+      renderFlowStage();
       if (lastKind === "intro") scheduleLiveRefresh();
     });
     el("jobId").addEventListener("change", () => {
+      renderFlowStage();
       if (lastKind === "fit" || lastKind === "intro") run(lastKind, { optimistic: true });
     });
   }
@@ -583,6 +774,7 @@
   async function init() {
     wireEvents();
     renderSkillPreview();
+    renderFlowStage();
     try {
       const r = await fetch("/api/jobs");
       if (r.ok) {

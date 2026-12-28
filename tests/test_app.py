@@ -142,6 +142,16 @@ class LogicTests(unittest.TestCase):
             self.assertIn('id="agent-app"', html)
             self.assertIn('id="traceList"', html)
             self.assertIn('rel="agent-manifest"', html)
+            self.assertIn('id="flow-stage"', html)
+            self.assertIn('id="why-matters"', html)
+            self.assertIn('id="flowBackBtn"', html)
+            self.assertIn('id="flowNextBtn"', html)
+            self.assertIn('id="modeHumanBtn"', html)
+            self.assertIn('id="modeAgentBtn"', html)
+        self.assertIn("prefers-reduced-motion", css)
+        for js_file in (ROOT / "static" / "app.js", ROOT / "docs" / "app.js"):
+            js = js_file.read_text(encoding="utf-8")
+            self.assertIn("&#39;", js, f"{js_file.name} esc() must escape single quotes")
 
     @unittest.skipUnless(shutil.which("node"), "node not available")
     def test_docs_mirror_engine_parity(self):
@@ -347,6 +357,103 @@ class HttpTests(unittest.TestCase):
         oversized = b'{"skills":["' + b"a" * 70000 + b'"]}'
         status, _ = self.post_raw("/api/match", oversized)
         self.assertEqual(status, 413)
+
+    def test_security_headers_and_sandbox_csp(self):
+        status, _, headers = self.request_status("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(headers.get("X-Frame-Options"), "SAMEORIGIN")
+        self.assertEqual(headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+        self.assertIn("camera=()", headers.get("Permissions-Policy", ""))
+        self.assertIn("frame-ancestors 'self'", headers.get("Content-Security-Policy", ""))
+        self.assertIn("script-src 'self'", headers.get("Content-Security-Policy", ""))
+        self.assertNotIn("unsafe-eval", headers.get("Content-Security-Policy", ""))
+        self.assertEqual(headers.get("Server"), "WerkkOAW")
+
+        # Sandbox worker MUST receive strict codegen-blocking CSP required by OAW runtime
+        sw_status, _, sw_headers = self.request_status("GET", "/runtime/sandbox-worker.js")
+        self.assertEqual(sw_status, 200)
+        self.assertEqual(
+            sw_headers.get("Content-Security-Policy"),
+            "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'",
+        )
+
+        # Bridge page MUST remain frameable for cross-origin OAW callers
+        br_status, _, br_headers = self.request_status("GET", "/bridge/action-bridge.html")
+        self.assertEqual(br_status, 200)
+        self.assertIsNone(br_headers.get("X-Frame-Options"))
+        self.assertIn("frame-ancestors *", br_headers.get("Content-Security-Policy", ""))
+
+        # HSTS sent when proxied over HTTPS
+        h_status, _, h_headers = self.request_status("GET", "/health", headers={"X-Forwarded-Proto": "https"})
+        self.assertEqual(h_status, 200)
+        self.assertIn("max-age=31536000", h_headers.get("Strict-Transport-Security", ""))
+
+    def test_null_byte_and_backslash_traversal_blocked(self):
+        for bad in (
+            "/static/app.js%00.txt",
+            "/static/..%5Capp.py",
+            "/runtime/..%5Capp.py",
+        ):
+            status, _, _ = self.request_status("GET", bad)
+            self.assertEqual(status, 404, f"Expected 404 for {bad}, got {status}")
+
+    def test_rate_limiter_enforces_429_and_input_caps(self):
+        # Input caps
+        many_skills = [f"skill{i}" for i in range(200)]
+        self.assertLessEqual(len(app.clean_skills(many_skills)), app.MAX_SKILLS)
+        missing = app.check_fit({"job_id": "x" * 200})
+        self.assertEqual(missing["error"], "job not found")
+        self.assertLessEqual(len(missing["job_id"]), app.MAX_JOB_ID_CHARS)
+
+        # Rate limiter unit behavior
+        limiter = app.SlidingWindowRateLimiter(max_requests=2, window_seconds=60, max_clients=2)
+        self.assertEqual(limiter.allow("ip1", now=1.0), (True, 0))
+        self.assertEqual(limiter.allow("ip1", now=2.0), (True, 0))
+        allowed, retry_after = limiter.allow("ip1", now=3.0)
+        self.assertFalse(allowed)
+        self.assertGreaterEqual(retry_after, 1)
+        self.assertEqual(limiter.allow("ip1", now=62.0), (True, 0))
+
+        # HTTP 429 regression on /api/match
+        old_limiter = app.RATE_LIMITER
+        app.RATE_LIMITER = app.SlidingWindowRateLimiter(max_requests=2, window_seconds=60)
+        try:
+            self.assertEqual(self.post_raw("/api/match", b'{"skills":["python"]}')[0], 200)
+            self.assertEqual(self.post_raw("/api/match", b'{"skills":["python"]}')[0], 200)
+            status, body, headers = self.request_status(
+                "POST",
+                "/api/match",
+                raw_bytes=b'{"skills":["python"]}',
+                headers={"Content-Type": "application/json"},
+            )
+            self.assertEqual(status, 429)
+            self.assertIn("Retry-After", headers)
+            self.assertEqual(json.loads(body.decode())["error"], "rate limit exceeded")
+        finally:
+            app.RATE_LIMITER = old_limiter
+
+    def test_cors_allowlist_optional_enforcement(self):
+        old_allowed = app.ALLOWED_ORIGINS
+        app.ALLOWED_ORIGINS = ("https://allowed.example",)
+        try:
+            status, _, _ = self.request_status(
+                "POST",
+                "/api/match",
+                raw_bytes=b'{"skills":["python"]}',
+                headers={"Content-Type": "application/json", "Origin": "https://evil.example"},
+            )
+            self.assertEqual(status, 403)
+            ok_status, _, ok_headers = self.request_status(
+                "POST",
+                "/api/match",
+                raw_bytes=b'{"skills":["python"]}',
+                headers={"Content-Type": "application/json", "Origin": "https://allowed.example"},
+            )
+            self.assertEqual(ok_status, 200)
+            self.assertEqual(ok_headers.get("Access-Control-Allow-Origin"), "https://allowed.example")
+        finally:
+            app.ALLOWED_ORIGINS = old_allowed
 
 
 if __name__ == "__main__":
