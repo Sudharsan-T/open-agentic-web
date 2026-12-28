@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Werkk Hiring Agents — Open Agentic Web</title>
+  <meta name="description" content="A hiring service that both humans and AI agents can call over plain HTTP. Match jobs, check fit, and draft a short intro.">
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap nav-inner">
+      <div class="brand-row">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>
+              <circle cx="12" cy="12" r="4.2"/>
+            </svg>
+          </span>
+          <span class="brand-stack">
+            <span class="brand-title">Werkk Hiring Agents</span>
+            <span class="brand-sub">Open Agentic Web · v0.1.0</span>
+          </span>
+        </a>
+        <span class="status-pill status-mobile"><span class="dot" aria-hidden="true"></span>Live API</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link" href="#workbench">Workbench</a>
+        <a class="nav-link" href="#results">Result</a>
+        <a class="nav-link" href="#endpoints">Routes</a>
+        <span class="status-pill status-desktop"><span class="dot" aria-hidden="true"></span>Live HTTP API</span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="masthead-meta">
+      <span>Plain HTTP Agent Contract</span>
+      <span><strong>Sample Dataset</strong> · 5 Roles · Zero API Keys</span>
+    </div>
+
+    <section id="top" class="hero" aria-labelledby="hero-title">
+      <div>
+        <div class="eyebrow-row">
+          <span class="eyebrow">Human &amp; Agent Surface</span>
+          <span class="eyebrow amber">Python Stdlib Only</span>
+        </div>
+        <h1 id="hero-title">Hiring help that other agents can call</h1>
+        <p class="lead">
+          One small service with three clear tasks: match sample jobs, check fit for one role, and draft a short intro from supplied facts.
+          Built so both people and AI agents share a single plain HTTP contract.
+        </p>
+      </div>
+      <aside class="notice" aria-label="Runtime note">
+        <strong class="notice-title">Honest runtime note</strong>
+        Responses run against the 5 sample records in <code>data/jobs.json</code> so every flow is inspectable end to end.
+        Auth is <code>none for this demo</code>. Read <code>/.well-known/agent.json</code> or send a JSON POST to <code>/api/agent</code>.
+      </aside>
+    </section>
+
+    <section aria-label="Available tasks" class="task-strip">
+      <button type="button" class="task-tile active" data-task-tile="match">
+        <span class="task-tile-top">
+          <span class="task-name"><span class="task-index">01</span>match_jobs</span>
+          <span class="method-pill method-post">POST</span>
+        </span>
+        <span class="task-desc">Rank sample jobs by skill overlap, preferred location, and target role.</span>
+      </button>
+      <button type="button" class="task-tile" data-task-tile="fit">
+        <span class="task-tile-top">
+          <span class="task-name"><span class="task-index">02</span>check_fit</span>
+          <span class="method-pill method-post">POST</span>
+        </span>
+        <span class="task-desc">Score one selected role and list matched vs. missing skills clearly.</span>
+      </button>
+      <button type="button" class="task-tile" data-task-tile="intro">
+        <span class="task-tile-top">
+          <span class="task-name"><span class="task-index">03</span>draft_intro</span>
+          <span class="method-pill method-post">POST</span>
+        </span>
+        <span class="task-desc">Write a short intro using only the name, skills, and proof line you provide.</span>
+      </button>
+    </section>
+
+    <div class="workbench">
+      <section id="workbench" class="card" aria-labelledby="workbench-title">
+        <div class="card-head">
+          <div>
+            <h2 id="workbench-title" class="card-title">Request inputs</h2>
+            <p class="card-sub">Edit details below; changes refresh the active view automatically.</p>
+          </div>
+          <span class="method-pill method-post">JSON body</span>
+        </div>
+
+        <form id="agentForm" novalidate>
+          <div class="field-grid two">
+            <div class="field">
+              <label for="name">Your name</label>
+              <input id="name" name="name" value="Sudharsan" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="place">Place</label>
+              <input id="place" name="place" value="Bengaluru" placeholder="e.g. Bengaluru or Remote">
+            </div>
+            <div class="field">
+              <label for="role">Role filter <span class="hint">(match_jobs)</span></label>
+              <input id="role" name="role" value="backend" placeholder="e.g. backend, data, frontend">
+            </div>
+            <div class="field">
+              <label for="jobId">Job ID <span class="hint">(check_fit &amp; intro)</span></label>
+              <select id="jobId" name="jobId">
+                <option value="sample-backend-1" data-title="Backend Engineer" data-company="Acme Sample">sample-backend-1 — Backend Engineer (Acme Sample)</option>
+                <option value="sample-agents-1" data-title="AI Agent Engineer" data-company="North Sample">sample-agents-1 — AI Agent Engineer (North Sample)</option>
+                <option value="sample-backend-2" data-title="Python Developer" data-company="River Sample">sample-backend-2 — Python Developer (River Sample)</option>
+                <option value="sample-data-1" data-title="Data Engineer" data-company="Lake Sample">sample-data-1 — Data Engineer (Lake Sample)</option>
+                <option value="sample-frontend-1" data-title="Frontend Engineer" data-company="Sun Sample">sample-frontend-1 — Frontend Engineer (Sun Sample)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field field-spaced">
+            <label for="skills">Skills <span class="hint">(comma/slash; aliases normalize)</span></label>
+            <input id="skills" name="skills" value="python, fastapi, postgresql, agents" placeholder="py, postgres, rest api">
+            <div id="skillPreview" class="skill-preview" aria-label="Normalized skills preview"></div>
+          </div>
+
+          <div class="field field-spaced">
+            <label for="proof">Proof line <span class="hint">(used verbatim in draft_intro)</span></label>
+            <textarea id="proof" name="proof" rows="2">I built werkk.app and it serves more than eight thousand users</textarea>
+          </div>
+
+          <p class="form-hint">Tip: press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> to re-run the active task.</p>
+
+          <div class="actions">
+            <button type="button" class="btn btn-primary" data-run="match">Match jobs</button>
+            <button type="button" class="btn btn-secondary" data-run="fit">Check fit</button>
+            <button type="button" class="btn btn-secondary" data-run="intro">Draft intro</button>
+            <button type="button" class="btn btn-ghost" data-run="agent">Call /api/agent</button>
+            <button type="button" class="btn btn-subtle" id="resetBtn">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="results" class="stack">
+        <section class="card" aria-labelledby="resTitle" aria-live="polite">
+          <div class="card-head">
+            <div>
+              <h2 id="resTitle" class="card-title">Result</h2>
+              <p id="resSub" class="card-sub">Pick a task to call the live endpoint.</p>
+            </div>
+            <div class="tablist" role="tablist" aria-label="Result view">
+              <button type="button" id="tab-rendered" class="tab" role="tab" aria-selected="true" aria-controls="panel-rendered" tabindex="0">Rendered</button>
+              <button type="button" id="tab-json" class="tab" role="tab" aria-selected="false" aria-controls="panel-json" tabindex="-1">JSON</button>
+            </div>
+          </div>
+
+          <div id="meta" class="meta-bar"></div>
+
+          <div id="panel-rendered" role="tabpanel" aria-labelledby="tab-rendered">
+            <div class="skeleton-list" aria-label="Loading initial response">
+              <div class="skeleton"></div>
+              <div class="skeleton"></div>
+            </div>
+          </div>
+
+          <div id="panel-json" role="tabpanel" aria-labelledby="tab-json" class="hidden">
+            <div class="terminal">
+              <div class="terminal-bar">
+                <span class="terminal-label">
+                  <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span id="jsonLabel">response.json</span>
+                </span>
+                <button type="button" class="term-copy" id="copyJsonBtn">Copy JSON</button>
+              </div>
+              <pre id="out">Pick a task above.</pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="curlTitle">
+          <div class="card-head">
+            <div>
+              <h2 id="curlTitle" class="card-title">Agent call (curl)</h2>
+              <p class="card-sub">Equivalent plain HTTP request for scripts or other agents.</p>
+            </div>
+            <span class="method-pill method-post">POST</span>
+          </div>
+          <div class="terminal">
+            <div class="terminal-bar">
+              <span class="terminal-label">
+                <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span>terminal · http request</span>
+              </span>
+              <button type="button" class="term-copy" id="copyCurlBtn">Copy curl</button>
+            </div>
+            <pre id="curlBox">Run a task above to generate its matching curl command.</pre>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="endpoints" class="section card" aria-labelledby="endpointsTitle">
+      <div class="card-head">
+        <div>
+          <h2 id="endpointsTitle" class="card-title">Discovery &amp; API routes</h2>
+          <p class="card-sub">Other agents can read the manifest directly or invoke any task via <code>POST /api/agent</code>.</p>
+        </div>
+        <span class="chip olive">CORS enabled · Zero keys</span>
+      </div>
+
+      <div class="endpoint-grid">
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/.well-known/agent.json">/.well-known/agent.json</a>
+            </div>
+            <p class="endpoint-desc">Agent manifest describing tasks, paths, sample payloads, and auth status.</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/.well-known/agent.json">Preview JSON</button>
+          </div>
+        </div>
+
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/openapi.json">/openapi.json</a>
+            </div>
+            <p class="endpoint-desc">OpenAPI 3.0 specification covering all task routes and /api/agent.</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/openapi.json">Preview JSON</button>
+          </div>
+        </div>
+
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/api/jobs">/api/jobs</a>
+            </div>
+            <p class="endpoint-desc">List sample jobs from data/jobs.json. Accepts optional ?skill= filter.</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/api/jobs">Preview JSON</button>
+          </div>
+        </div>
+
+        <div class="endpoint-item">
+          <div>
+            <div class="endpoint-row">
+              <span class="method-pill method-get">GET</span>
+              <a class="endpoint-path" href="/health">/health</a>
+            </div>
+            <p class="endpoint-desc">Service health check listing available task names and sample_data flag.</p>
+          </div>
+          <div class="endpoint-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-inspect="/health">Preview JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Werkk Hiring Agents · Plain Python stdlib · MIT Licence</span>
+      <span>
+        Sample records only ·
+        <a href="/.well-known/agent.json">agent.json</a> ·
+        <a href="/openapi.json">openapi.json</a> ·
+        <a href="/health">health</a>
+      </span>
+    </footer>
+  </main>
+
+  <dialog id="jsonDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-head">
+      <h3 id="dialogTitle" class="dialog-title">Response preview</h3>
+      <button type="button" class="btn btn-secondary btn-sm" id="closeDialogBtn">Close</button>
+    </div>
+    <div class="dialog-body">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="terminal-label" id="dialogMeta">GET</span>
+          <button type="button" class="term-copy" id="copyDialogBtn">Copy JSON</button>
+        </div>
+        <pre id="dialogPre">Loading...</pre>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,4 +1,7 @@
 import json
+import re
+import shutil
+import subprocess
 import sys
 import threading
 import unittest
@@ -48,6 +51,8 @@ class LogicTests(unittest.TestCase):
         self.assertGreater(bad_limit["count"], 0)
         null_limit = app.match_jobs({"skills": ["python"], "limit": None})
         self.assertGreater(null_limit["count"], 0)
+        zero_limit = app.match_jobs({"skills": ["python"], "limit": 0})
+        self.assertEqual(zero_limit["count"], 1)
         self.assertEqual(app.check_fit({"job_id": "missing-id"})["error"], "job not found")
 
     def test_static_agent_json_matches_manifest_core(self):
@@ -57,11 +62,82 @@ class LogicTests(unittest.TestCase):
         self.assertEqual(disk["tasks"], [t["name"] for t in app.MANIFEST["tasks"]])
         self.assertEqual(disk["agent_call"]["path"], app.MANIFEST["agent_call"]["path"])
 
-    def test_phone_layout_guards(self):
-        self.assertIn('name="viewport" content="width=device-width,initial-scale=1"', app.PAGE)
-        self.assertIn("box-sizing:border-box", app.PAGE)
-        self.assertIn("overflow:auto", app.PAGE)
-        self.assertIn("min-height:44px", app.PAGE)
+    def test_docs_discovery_files_match_server(self):
+        docs_manifest = json.loads((ROOT / "docs" / ".well-known" / "agent.json").read_text(encoding="utf-8"))
+        docs_openapi = json.loads((ROOT / "docs" / "openapi.json").read_text(encoding="utf-8"))
+        docs_jobs = json.loads((ROOT / "docs" / "data" / "jobs.json").read_text(encoding="utf-8"))
+        self.assertEqual(docs_manifest, app.MANIFEST)
+        self.assertEqual(docs_openapi, app.openapi())
+        self.assertEqual(docs_jobs, app.JOBS)
+
+    def test_ui_warm_paper_and_layout_guards(self):
+        html = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "static" / "styles.css").read_text(encoding="utf-8")
+        docs_css = (ROOT / "docs" / "styles.css").read_text(encoding="utf-8")
+        self.assertEqual(css, docs_css, "static/styles.css and docs/styles.css must stay in sync")
+        self.assertIn('name="viewport" content="width=device-width,initial-scale=1"', html)
+        self.assertIn("box-sizing: border-box", css)
+        self.assertIn("overflow: auto", css)
+        self.assertIn("min-height: 44px", css)
+        self.assertIn('href="/static/styles.css"', html)
+        self.assertIn('src="/static/app.js"', html)
+        self.assertNotIn("onclick=", html)
+        for forbidden in ("linear-gradient", "radial-gradient", "conic-gradient", "backdrop-filter"):
+            self.assertNotIn(forbidden, css, f"forbidden CSS effect found: {forbidden}")
+        # Verify no inline script dump in static/index.html or docs/index.html
+        self.assertNotIn("<style>", html)
+        docs_html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("<style>", docs_html)
+        self.assertNotIn("onclick=", docs_html)
+        # Ensure touch targets on small buttons/tabs/nav links are >= 44px
+        for selector in (".nav-link", ".btn-sm", ".tab", ".term-copy"):
+            match = re.search(rf"{re.escape(selector)}\s*\{{[^}}]*min-height:\s*(\d+)px", css)
+            self.assertIsNotNone(match, f"Missing min-height on {selector}")
+            self.assertGreaterEqual(int(match.group(1)), 44, f"{selector} min-height must be >= 44px")
+
+    def test_deploy_config_exists_and_targets_health(self):
+        render_yaml = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn("startCommand: python3 app.py", render_yaml)
+        self.assertIn("healthCheckPath: /health", render_yaml)
+        self.assertIn("runtime: python", render_yaml)
+        procfile = (ROOT / "Procfile").read_text(encoding="utf-8")
+        self.assertIn("web: python3 app.py", procfile)
+
+    @unittest.skipUnless(shutil.which("node"), "node not available")
+    def test_docs_mirror_engine_parity(self):
+        script = r"""
+        const m = require('./docs/mirror-engine.js');
+        const jobs = require('./data/jobs.json');
+        const out = {
+          match: m.matchJobs({ skills: ['py', 'postgres', 'rest api'], location: 'Bengaluru', role: 'backend' }, jobs),
+          matchZeroLimit: m.matchJobs({ skills: ['python'], limit: 0 }, jobs),
+          fit: m.checkFit({ skills: ['py', 'postgres'], job_id: 'sample-backend-1' }, jobs),
+          fitGiven: m.checkFit({ skills: ['python'], job_skills: ['python', 'sql'], title: 'X', company: 'Y' }, jobs),
+          fitMissing: m.checkFit({ job_id: 'missing-id' }, jobs),
+          intro: m.draftIntro({ name: 'Sudharsan', role: 'Backend Engineer', company: 'Acme', skills: ['py'], proof: 'I built a live product' })
+        };
+        console.log(JSON.stringify(out));
+        """
+        proc = subprocess.run(
+            ["node", "-e", script],
+            cwd=str(ROOT),
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        js = json.loads(proc.stdout)
+        py_match = app.match_jobs({"skills": ["py", "postgres", "rest api"], "location": "Bengaluru", "role": "backend"})
+        py_zero = app.match_jobs({"skills": ["python"], "limit": 0})
+        py_fit = app.check_fit({"skills": ["py", "postgres"], "job_id": "sample-backend-1"})
+        py_given = app.check_fit({"skills": ["python"], "job_skills": ["python", "sql"], "title": "X", "company": "Y"})
+        py_missing = app.check_fit({"job_id": "missing-id"})
+        py_intro = app.draft_intro({"name": "Sudharsan", "role": "Backend Engineer", "company": "Acme", "skills": ["py"], "proof": "I built a live product"})
+        self.assertEqual(js["match"], py_match)
+        self.assertEqual(js["matchZeroLimit"], py_zero)
+        self.assertEqual(js["fit"], py_fit)
+        self.assertEqual(js["fitGiven"], py_given)
+        self.assertEqual(js["fitMissing"], py_missing)
+        self.assertEqual(js["intro"], py_intro)
 
 
 class HttpTests(unittest.TestCase):
@@ -79,24 +155,39 @@ class HttpTests(unittest.TestCase):
 
     def get(self, path):
         with urllib.request.urlopen(self.base + path, timeout=5) as r:
-            return r.status, r.read().decode()
+            return r.status, r.read().decode(), dict(r.headers)
 
-    def post_raw(self, path, raw_bytes):
+    def request_status(self, method, path, raw_bytes=None, headers=None):
         req = urllib.request.Request(
             self.base + path,
             data=raw_bytes,
-            headers={"Content-Type": "application/json"},
+            method=method,
+            headers=headers or {},
         )
         try:
             with urllib.request.urlopen(req, timeout=5) as r:
-                return r.status, json.load(r)
+                return r.status, r.read(), dict(r.headers)
         except urllib.error.HTTPError as e:
             with e:
-                return e.code, json.load(e)
+                return e.code, e.read(), dict(e.headers)
+
+    def post_raw(self, path, raw_bytes):
+        status, body, _ = self.request_status(
+            "POST",
+            path,
+            raw_bytes=raw_bytes,
+            headers={"Content-Type": "application/json"},
+        )
+        return status, json.loads(body.decode())
 
     def test_pages_and_discovery(self):
-        self.assertIn("Hiring help", self.get("/")[1])
-        manifest = json.loads(self.get("/.well-known/agent.json")[1])
+        status, html, _ = self.get("/")
+        self.assertEqual(status, 200)
+        self.assertIn("Hiring help", html)
+        manifest_status, manifest_body, manifest_headers = self.get("/.well-known/agent.json")
+        self.assertEqual(manifest_status, 200)
+        self.assertEqual(manifest_headers.get("Access-Control-Allow-Origin"), "*")
+        manifest = json.loads(manifest_body)
         self.assertEqual(manifest["agent_call"]["path"], "/api/agent")
         spec = json.loads(self.get("/openapi.json")[1])
         self.assertIn("/api/agent", spec["paths"])
@@ -104,6 +195,31 @@ class HttpTests(unittest.TestCase):
         jobs = json.loads(self.get("/api/jobs?skill=py")[1])
         self.assertGreater(jobs["count"], 0)
         self.assertTrue(jobs["sample_data"])
+
+    def test_head_and_cors_options(self):
+        for path in ("/", "/health", "/.well-known/agent.json", "/openapi.json", "/static/styles.css"):
+            status, body, headers = self.request_status("HEAD", path)
+            self.assertEqual(status, 200, f"HEAD {path} returned {status}")
+            self.assertEqual(body, b"")
+            self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*")
+        status, _, headers = self.request_status("OPTIONS", "/api/agent")
+        self.assertEqual(status, 204)
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*")
+        self.assertIn("POST", headers.get("Access-Control-Allow-Methods", ""))
+
+    def test_static_assets_and_traversal_blocked(self):
+        css_status, _, css_headers = self.request_status("GET", "/static/styles.css")
+        self.assertEqual(css_status, 200)
+        self.assertIn("text/css", css_headers.get("Content-Type", ""))
+        js_status, _, js_headers = self.request_status("GET", "/static/app.js")
+        self.assertEqual(js_status, 200)
+        self.assertIn("javascript", js_headers.get("Content-Type", ""))
+        svg_status, _, svg_headers = self.request_status("GET", "/static/favicon.svg")
+        self.assertEqual(svg_status, 200)
+        self.assertIn("image/svg+xml", svg_headers.get("Content-Type", ""))
+        for bad in ("/static/../app.py", "/static/%2e%2e/app.py", "/static/nonexistent.js"):
+            status, _, _ = self.request_status("GET", bad)
+            self.assertEqual(status, 404, f"Expected 404 for {bad}, got {status}")
 
     def test_agent_call(self):
         status, body = self.post_raw(
@@ -155,6 +271,9 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 404)
         status, _ = self.post_raw("/api/unknown", b"{}")
         self.assertEqual(status, 404)
+        oversized = b'{"skills":["' + b"a" * 70000 + b'"]}'
+        status, _ = self.post_raw("/api/match", oversized)
+        self.assertEqual(status, 413)
 
 
 if __name__ == "__main__":
