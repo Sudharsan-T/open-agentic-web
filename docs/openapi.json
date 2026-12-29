@@ -2,15 +2,93 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Werkk Hiring Agents",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "description": "Small hiring help agents that other agents can call over plain web requests."
   },
   "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health check",
+        "responses": {
+          "200": {
+            "description": "Healthy service status and task names"
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "summary": "List sample jobs",
+        "parameters": [
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered sample job records (sample_data: true)"
+          }
+        }
+      }
+    },
+    "/.well-known/agent.json": {
+      "get": {
+        "summary": "Plain HTTP agent manifest",
+        "responses": {
+          "200": {
+            "description": "Agent manifest JSON"
+          }
+        }
+      }
+    },
+    "/agent-manifest.json": {
+      "get": {
+        "summary": "Open Agentic Web MVP 0.3 manifest",
+        "responses": {
+          "200": {
+            "description": "OAW manifest JSON"
+          }
+        }
+      }
+    },
     "/api/match": {
       "post": {
         "summary": "match_jobs",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 64
+                  },
+                  "location": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "role": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  }
+                }
+              },
               "example": {
                 "skills": [
                   "python",
@@ -25,6 +103,18 @@
         "responses": {
           "200": {
             "description": "JSON result"
+          },
+          "400": {
+            "description": "Invalid JSON body, Content-Length, or unknown task"
+          },
+          "404": {
+            "description": "Requested job_id or route not found"
+          },
+          "413": {
+            "description": "Payload exceeds 64 KB cap"
+          },
+          "429": {
+            "description": "Rate limit exceeded (includes Retry-After header)"
           }
         }
       }
@@ -33,8 +123,40 @@
       "post": {
         "summary": "check_fit",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 64
+                  },
+                  "job_id": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "company": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "job_skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 64
+                  }
+                }
+              },
               "example": {
                 "skills": [
                   "python",
@@ -48,6 +170,18 @@
         "responses": {
           "200": {
             "description": "JSON result"
+          },
+          "400": {
+            "description": "Invalid JSON body, Content-Length, or unknown task"
+          },
+          "404": {
+            "description": "Requested job_id or route not found"
+          },
+          "413": {
+            "description": "Payload exceeds 64 KB cap"
+          },
+          "429": {
+            "description": "Rate limit exceeded (includes Retry-After header)"
           }
         }
       }
@@ -56,8 +190,37 @@
       "post": {
         "summary": "draft_intro",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "role": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "company": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 64
+                  },
+                  "proof": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              },
               "example": {
                 "name": "Sudharsan",
                 "role": "Backend Engineer",
@@ -74,6 +237,18 @@
         "responses": {
           "200": {
             "description": "JSON result"
+          },
+          "400": {
+            "description": "Invalid JSON body, Content-Length, or unknown task"
+          },
+          "404": {
+            "description": "Requested job_id or route not found"
+          },
+          "413": {
+            "description": "Payload exceeds 64 KB cap"
+          },
+          "429": {
+            "description": "Rate limit exceeded (includes Retry-After header)"
           }
         }
       }
@@ -81,9 +256,55 @@
     "/api/agent": {
       "post": {
         "summary": "Call any task by name",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "task"
+                ],
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "enum": [
+                      "match_jobs",
+                      "check_fit",
+                      "draft_intro"
+                    ]
+                  },
+                  "input": {
+                    "type": "object"
+                  }
+                }
+              },
+              "example": {
+                "task": "match_jobs",
+                "input": {
+                  "skills": [
+                    "python"
+                  ]
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "JSON result"
+            "description": "JSON envelope with task and result"
+          },
+          "400": {
+            "description": "Invalid JSON body, Content-Length, or unknown task"
+          },
+          "404": {
+            "description": "Requested job_id or route not found"
+          },
+          "413": {
+            "description": "Payload exceeds 64 KB cap"
+          },
+          "429": {
+            "description": "Rate limit exceeded (includes Retry-After header)"
           }
         }
       }

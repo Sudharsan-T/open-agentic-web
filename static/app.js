@@ -165,6 +165,7 @@
     if (el("flowCaptionText")) el("flowCaptionText").textContent = step.text;
     if (el("flowLiveBox")) el("flowLiveBox").textContent = step.box;
     if (el("flowProgressLabel")) el("flowProgressLabel").textContent = (idx + 1) + " / " + steps.length;
+    if (el("flowPanel")) el("flowPanel").setAttribute("aria-labelledby", "flowTab" + idx);
 
     document.querySelectorAll("[data-flow-step]").forEach(btn => {
       const n = Number(btn.getAttribute("data-flow-step"));
@@ -390,10 +391,16 @@
   function renderPayload(taskName, data) {
     const box = el("panel-rendered");
     if (!data || data.error) {
+      const retryAfter = Number(data && data.retry_after);
+      const isRateLimit = data && data.error === "rate limit exceeded";
+      const heading = isRateLimit ? "Rate limit reached" : "Request returned an error";
+      const detail = isRateLimit
+        ? "Too many rapid requests. Wait " + (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : "a few") + " seconds and retry."
+        : (esc((data && data.error) || "Unexpected error") + (data && data.job_id ? " (" + esc(data.job_id) + ")" : ""));
       box.innerHTML =
         '<div class="state-box error">' +
-          "<h3>Request returned an error</h3>" +
-          "<p>" + esc((data && data.error) || "Unexpected error") + (data && data.job_id ? " (" + esc(data.job_id) + ")" : "") + "</p>" +
+          "<h3>" + heading + "</h3>" +
+          "<p>" + detail + "</p>" +
           '<div class="state-actions"><button type="button" class="btn btn-secondary btn-sm" id="retryBtn">Retry</button></div>' +
         "</div>";
       el("retryBtn").addEventListener("click", () => run(lastKind));
@@ -548,7 +555,21 @@
         signal: controller.signal
       });
       const elapsed = Math.round(performance.now() - started);
-      const data = await r.json();
+      const rawText = await r.text();
+      let data;
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (_) {
+        data = {
+          error: r.status >= 500
+            ? "Server returned HTTP " + r.status + " (possibly waking from cold start). Wait a few seconds and retry."
+            : "Unexpected non-JSON response (HTTP " + r.status + ")."
+        };
+      }
+      if (r.status === 429 && !data.retry_after) {
+        const hdr = Number(r.headers.get("Retry-After"));
+        if (Number.isFinite(hdr) && hdr > 0) data.retry_after = hdr;
+      }
       if (activeController !== controller) return;
       lastResultData = data;
       lastResultTask = kind === "agent" ? "agent" : label;
@@ -603,7 +624,7 @@
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       run(lastKind, { optimistic: true });
-    }, 280);
+    }, 360);
   }
 
   function resetDefaults() {
@@ -637,7 +658,15 @@
 
     try {
       const r = await fetch(path, { signal: controller.signal });
-      const data = await r.json();
+      const rawText = await r.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(r.status >= 500
+          ? "HTTP " + r.status + " (server may be waking up or not deployed yet)"
+          : "Non-JSON response (HTTP " + r.status + ")");
+      }
       if (dialogController !== controller) return;
       lastDialogJson = JSON.stringify(data, null, 2);
       el("dialogMeta").textContent = "GET " + path + " · HTTP " + r.status;

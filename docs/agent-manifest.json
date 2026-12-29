@@ -38,7 +38,7 @@
     "reason": "This bundle publishes local browser actions plus plain HTTP endpoints at /api/match, /api/fit, /api/intro, and /api/agent."
   },
   "theme": {
-    "primary": "#9f3a1a"
+    "primary": "#d93e29"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

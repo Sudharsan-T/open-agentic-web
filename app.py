@@ -269,15 +269,93 @@ MANIFEST = {
 
 
 def openapi():
-    paths = {}
+    err_responses = {
+        "400": {"description": "Invalid JSON body, Content-Length, or unknown task"},
+        "404": {"description": "Requested job_id or route not found"},
+        "413": {"description": "Payload exceeds 64 KB cap"},
+        "429": {"description": "Rate limit exceeded (includes Retry-After header)"},
+    }
+    schemas = {
+        "/api/match": {
+            "type": "object",
+            "properties": {
+                "skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
+                "location": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "role": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+            },
+        },
+        "/api/fit": {
+            "type": "object",
+            "properties": {
+                "skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
+                "job_id": {"type": "string", "maxLength": MAX_JOB_ID_CHARS},
+                "title": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "company": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "job_skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
+            },
+        },
+        "/api/intro": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "role": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "company": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+                "skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
+                "proof": {"type": "string", "maxLength": MAX_FIELD_CHARS},
+            },
+        },
+    }
+    paths = {
+        "/health": {"get": {"summary": "Service health check", "responses": {"200": {"description": "Healthy service status and task names"}}}},
+        "/api/jobs": {
+            "get": {
+                "summary": "List sample jobs",
+                "parameters": [{"name": "skill", "in": "query", "required": False, "schema": {"type": "string", "maxLength": MAX_FIELD_CHARS}}],
+                "responses": {"200": {"description": "Filtered sample job records (sample_data: true)"}},
+            }
+        },
+        "/.well-known/agent.json": {"get": {"summary": "Plain HTTP agent manifest", "responses": {"200": {"description": "Agent manifest JSON"}}}},
+        "/agent-manifest.json": {"get": {"summary": "Open Agentic Web MVP 0.3 manifest", "responses": {"200": {"description": "OAW manifest JSON"}}}},
+    }
     for task in MANIFEST["tasks"]:
-        paths[task["path"]] = {"post": {"summary": task["name"],
-            "requestBody": {"content": {"application/json": {"example": task["input"]}}},
-            "responses": {"200": {"description": "JSON result"}}}}
-    paths["/api/agent"] = {"post": {"summary": "Call any task by name",
-        "responses": {"200": {"description": "JSON result"}}}}
-    return {"openapi": "3.0.0", "info": {"title": MANIFEST["name"], "version": "0.1.0"},
-            "paths": paths}
+        paths[task["path"]] = {
+            "post": {
+                "summary": task["name"],
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": schemas[task["path"]], "example": task["input"]}},
+                },
+                "responses": {"200": {"description": "JSON result"}, **err_responses},
+            }
+        }
+    paths["/api/agent"] = {
+        "post": {
+            "summary": "Call any task by name",
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["task"],
+                            "properties": {
+                                "task": {"type": "string", "enum": list(TASKS)},
+                                "input": {"type": "object"},
+                            },
+                        },
+                        "example": MANIFEST["agent_call"]["input"],
+                    }
+                },
+            },
+            "responses": {"200": {"description": "JSON envelope with task and result"}, **err_responses},
+        }
+    }
+    return {
+        "openapi": "3.0.0",
+        "info": {"title": MANIFEST["name"], "version": MANIFEST["version"], "description": MANIFEST["description"]},
+        "paths": paths,
+    }
 
 
 def resolve_under(base_dir, rel_path):
@@ -556,7 +634,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(os.environ.get("PORT", "8000"))
+    raw_port = os.environ.get("PORT", "8000").strip()
+    try:
+        port = int(raw_port)
+        if not (1 <= port <= 65535):
+            raise ValueError("out of range")
+    except ValueError:
+        raise SystemExit(f"Invalid PORT value: {raw_port!r} (expected 1-65535)")
     server = ReusableHTTPServer(("0.0.0.0", port), Handler)
 
     def _shutdown(signum, frame):

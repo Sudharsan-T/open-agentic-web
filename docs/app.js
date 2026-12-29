@@ -141,6 +141,7 @@
     if (el("flowCaptionText")) el("flowCaptionText").textContent = step.text;
     if (el("flowLiveBox")) el("flowLiveBox").textContent = step.box;
     if (el("flowProgressLabel")) el("flowProgressLabel").textContent = (idx + 1) + " / " + steps.length;
+    if (el("flowPanel")) el("flowPanel").setAttribute("aria-labelledby", "flowTab" + idx);
 
     document.querySelectorAll("[data-flow-step]").forEach(btn => {
       const n = Number(btn.getAttribute("data-flow-step"));
@@ -535,7 +536,15 @@
 
     try {
       const r = await fetch(path, { signal: controller.signal });
-      const data = await r.json();
+      const rawText = await r.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(r.status >= 500
+          ? "HTTP " + r.status + " (server may be waking up or not deployed yet)"
+          : "Non-JSON response (HTTP " + r.status + ")");
+      }
       if (dialogController !== controller) return;
       lastDialogJson = JSON.stringify(data, null, 2);
       el("dialogMeta").textContent = "GET " + path + " · HTTP " + r.status;

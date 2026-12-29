@@ -25,8 +25,18 @@
     "rest": "api"
   };
 
+  const MAX_SKILLS = 64;
+  const MAX_FIELD_CHARS = 300;
+  const MAX_JOB_ID_CHARS = 80;
+
+  function clip(value, limit, fallback) {
+    if (value === undefined || value === null) return fallback === undefined ? "" : fallback;
+    return String(value).trim().slice(0, limit === undefined ? MAX_FIELD_CHARS : limit);
+  }
+
   function cleanSkill(value) {
     const text = String(value ?? "")
+      .slice(0, MAX_FIELD_CHARS)
       .toLowerCase()
       .replace(/[^a-z0-9+#. ]/g, " ")
       .trim()
@@ -46,7 +56,9 @@
     const seen = new Set();
     const out = [];
     for (const item of arr) {
+      if (out.length >= MAX_SKILLS) break;
       const raw = String(item ?? "")
+        .slice(0, MAX_FIELD_CHARS)
         .toLowerCase()
         .replace(/[^a-z0-9+#. ]/g, " ")
         .trim()
@@ -86,8 +98,8 @@
     const p = payload || {};
     const jobList = Array.isArray(jobs) ? jobs : FALLBACK_JOBS;
     const skills = cleanSkills(p.skills || []);
-    const place = String(p.location ?? "").trim().toLowerCase();
-    const role = String(p.role ?? "").trim().toLowerCase();
+    const place = clip(p.location, MAX_FIELD_CHARS, "").toLowerCase();
+    const role = clip(p.role, MAX_FIELD_CHARS, "").toLowerCase();
     const limit = parseLimit(p.limit);
     const rows = [];
 
@@ -124,13 +136,14 @@
     const jobList = Array.isArray(jobs) ? jobs : FALLBACK_JOBS;
     let job;
     if (p.job_id) {
-      job = jobList.find(j => j.id === p.job_id);
-      if (!job) return { error: "job not found", job_id: p.job_id };
+      const jobId = clip(p.job_id, MAX_JOB_ID_CHARS, "");
+      job = jobList.find(j => j.id === jobId);
+      if (!job) return { error: "job not found", job_id: jobId };
     } else {
       job = {
         id: "given",
-        title: p.title || "Given role",
-        company: p.company || "Given company",
+        title: clip(p.title, MAX_FIELD_CHARS, "Given role") || "Given role",
+        company: clip(p.company, MAX_FIELD_CHARS, "Given company") || "Given company",
         skills: Array.isArray(p.job_skills) ? p.job_skills : []
       };
     }
@@ -152,11 +165,11 @@
 
   function draftIntro(payload) {
     const p = payload || {};
-    const name = String(p.name ?? "I").trim() || "I";
-    const role = String(p.role ?? "the open role").trim();
-    const company = String(p.company ?? "your team").trim();
+    const name = clip(p.name, MAX_FIELD_CHARS, "I") || "I";
+    const role = clip(p.role, MAX_FIELD_CHARS, "the open role") || "the open role";
+    const company = clip(p.company, MAX_FIELD_CHARS, "your team") || "your team";
     const skills = cleanSkills(p.skills || []).slice(0, 3);
-    const proof = String(p.proof ?? "").trim();
+    const proof = clip(p.proof, MAX_FIELD_CHARS, "");
     const skillLine = skills.length ? skills.join(", ") : "building useful software";
     const lines = [
       `Hi, I am ${name}. I saw the ${role} role at ${company} and it looks close to the work I want to do.`,

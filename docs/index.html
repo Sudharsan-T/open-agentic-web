@@ -103,7 +103,7 @@
       </div>
 
       <div class="flow-track" id="flowTrack" role="tablist" aria-label="Pipeline steps">
-        <button type="button" class="flow-node active" role="tab" aria-selected="true" data-flow-step="0">
+        <button type="button" id="flowTab0" class="flow-node active" role="tab" aria-selected="true" aria-controls="flowPanel" tabindex="0" data-flow-step="0">
           <span class="flow-node-top">
             <span class="flow-num">01</span>
             <span class="flow-node-tag">GET</span>
@@ -111,7 +111,7 @@
           <span class="flow-node-title">Discover</span>
           <span class="flow-node-mini">agent-manifest.json</span>
         </button>
-        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="1">
+        <button type="button" id="flowTab1" class="flow-node" role="tab" aria-selected="false" aria-controls="flowPanel" tabindex="-1" data-flow-step="1">
           <span class="flow-node-top">
             <span class="flow-num">02</span>
             <span class="flow-node-tag">PURE</span>
@@ -119,7 +119,7 @@
           <span class="flow-node-title">Normalize</span>
           <span class="flow-node-mini" id="flowMiniSkills">py → python</span>
         </button>
-        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="2">
+        <button type="button" id="flowTab2" class="flow-node" role="tab" aria-selected="false" aria-controls="flowPanel" tabindex="-1" data-flow-step="2">
           <span class="flow-node-top">
             <span class="flow-num">03</span>
             <span class="flow-node-tag">MIRROR</span>
@@ -127,7 +127,7 @@
           <span class="flow-node-title">Score</span>
           <span class="flow-node-mini" id="flowMiniScore">match_jobs</span>
         </button>
-        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="3">
+        <button type="button" id="flowTab3" class="flow-node" role="tab" aria-selected="false" aria-controls="flowPanel" tabindex="-1" data-flow-step="3">
           <span class="flow-node-top">
             <span class="flow-num">04</span>
             <span class="flow-node-tag">FIT</span>
@@ -135,7 +135,7 @@
           <span class="flow-node-title">Inspect</span>
           <span class="flow-node-mini" id="flowMiniJob">sample-backend-1</span>
         </button>
-        <button type="button" class="flow-node" role="tab" aria-selected="false" data-flow-step="4">
+        <button type="button" id="flowTab4" class="flow-node" role="tab" aria-selected="false" aria-controls="flowPanel" tabindex="-1" data-flow-step="4">
           <span class="flow-node-top">
             <span class="flow-num">05</span>
             <span class="flow-node-tag">ACT</span>
@@ -145,7 +145,7 @@
         </button>
       </div>
 
-      <div class="flow-stage-panel" aria-live="polite">
+      <div id="flowPanel" class="flow-stage-panel" role="tabpanel" aria-labelledby="flowTab0" aria-live="polite">
         <div>
           <span class="flow-caption-eyebrow" id="flowCaptionEyebrow">Step 1 of 5 · Discovery</span>
           <h3 class="flow-caption-title" id="flowCaptionTitle">Any agent reads the contract before calling</h3>
