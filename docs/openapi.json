@@ -66,6 +66,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "skills": {
                     "type": "array",
@@ -105,7 +106,7 @@
             "description": "JSON result"
           },
           "400": {
-            "description": "Invalid JSON body, Content-Length, or unknown task"
+            "description": "Invalid JSON body, Content-Length, payload shape, or unknown task (includes example)"
           },
           "404": {
             "description": "Requested job_id or route not found"
@@ -128,6 +129,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "skills": {
                     "type": "array",
@@ -172,7 +174,7 @@
             "description": "JSON result"
           },
           "400": {
-            "description": "Invalid JSON body, Content-Length, or unknown task"
+            "description": "Invalid JSON body, Content-Length, payload shape, or unknown task (includes example)"
           },
           "404": {
             "description": "Requested job_id or route not found"
@@ -195,6 +197,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "name": {
                     "type": "string",
@@ -239,7 +242,7 @@
             "description": "JSON result"
           },
           "400": {
-            "description": "Invalid JSON body, Content-Length, or unknown task"
+            "description": "Invalid JSON body, Content-Length, payload shape, or unknown task (includes example)"
           },
           "404": {
             "description": "Requested job_id or route not found"
@@ -262,6 +265,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": [
                   "task"
                 ],
@@ -295,7 +299,7 @@
             "description": "JSON envelope with task and result"
           },
           "400": {
-            "description": "Invalid JSON body, Content-Length, or unknown task"
+            "description": "Invalid JSON body, Content-Length, payload shape, or unknown task (includes example)"
           },
           "404": {
             "description": "Requested job_id or route not found"

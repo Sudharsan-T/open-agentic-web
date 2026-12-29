@@ -267,10 +267,75 @@ MANIFEST = {
     "openapi": "/openapi.json",
 }
 
+TASK_EXAMPLES = {task["name"]: task["input"] for task in MANIFEST["tasks"]}
+ROUTE_TASKS = {task["path"]: task["name"] for task in MANIFEST["tasks"]}
+ROUTE_EXAMPLES = {
+    **{task["path"]: task["input"] for task in MANIFEST["tasks"]},
+    "/api/agent": MANIFEST["agent_call"]["input"],
+}
+TASK_SCHEMAS = {
+    "match_jobs": {
+        "skills": "string_list",
+        "location": "string",
+        "role": "string",
+        "limit": "limit_int",
+    },
+    "check_fit": {
+        "skills": "string_list",
+        "job_id": "job_id_string",
+        "title": "string",
+        "company": "string",
+        "job_skills": "string_list",
+    },
+    "draft_intro": {
+        "name": "string",
+        "role": "string",
+        "company": "string",
+        "skills": "string_list",
+        "proof": "string",
+    },
+}
+
+
+def validate_task_payload(task, payload):
+    """Return an error string if payload violates the task's OpenAPI shape, else None."""
+    schema = TASK_SCHEMAS[task]
+    unknown = sorted(set(payload) - set(schema))
+    if unknown:
+        allowed = ", ".join(schema)
+        return f"unexpected field(s): {', '.join(unknown)}; allowed fields: {allowed}"
+    for key, rule in schema.items():
+        if key not in payload:
+            continue
+        value = payload[key]
+        if rule == "string_list":
+            if isinstance(value, str):
+                return f"field '{key}' must be an array of strings, not a string"
+            if not isinstance(value, list):
+                return f"field '{key}' must be an array of strings"
+            if len(value) > MAX_SKILLS:
+                return f"field '{key}' must have at most {MAX_SKILLS} items"
+            if any(not isinstance(item, str) for item in value):
+                return f"field '{key}' items must all be strings"
+        elif rule == "string":
+            if not isinstance(value, str):
+                return f"field '{key}' must be a string"
+            if len(value) > MAX_FIELD_CHARS:
+                return f"field '{key}' must be at most {MAX_FIELD_CHARS} characters"
+        elif rule == "job_id_string":
+            if not isinstance(value, str):
+                return f"field '{key}' must be a string"
+            if len(value) > MAX_JOB_ID_CHARS:
+                return f"field '{key}' must be at most {MAX_JOB_ID_CHARS} characters"
+        elif rule == "limit_int":
+            if isinstance(value, bool) or not isinstance(value, int) or not (1 <= value <= 10):
+                return f"field '{key}' must be an integer between 1 and 10"
+    return None
+
 
 def openapi():
     err_responses = {
-        "400": {"description": "Invalid JSON body, Content-Length, or unknown task"},
+        "400": {"description": "Invalid JSON body, Content-Length, payload shape, or unknown task (includes example)"},
         "404": {"description": "Requested job_id or route not found"},
         "413": {"description": "Payload exceeds 64 KB cap"},
         "429": {"description": "Rate limit exceeded (includes Retry-After header)"},
@@ -278,6 +343,7 @@ def openapi():
     schemas = {
         "/api/match": {
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
                 "location": {"type": "string", "maxLength": MAX_FIELD_CHARS},
@@ -287,6 +353,7 @@ def openapi():
         },
         "/api/fit": {
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "skills": {"type": "array", "items": {"type": "string"}, "maxItems": MAX_SKILLS},
                 "job_id": {"type": "string", "maxLength": MAX_JOB_ID_CHARS},
@@ -297,6 +364,7 @@ def openapi():
         },
         "/api/intro": {
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "name": {"type": "string", "maxLength": MAX_FIELD_CHARS},
                 "role": {"type": "string", "maxLength": MAX_FIELD_CHARS},
@@ -338,6 +406,7 @@ def openapi():
                     "application/json": {
                         "schema": {
                             "type": "object",
+                            "additionalProperties": False,
                             "required": ["task"],
                             "properties": {
                                 "task": {"type": "string", "enum": list(TASKS)},
@@ -572,10 +641,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _send_bad_request(self, message, example=None, allowlist_cors=False, extra=None):
+        body = {"error": message}
+        if extra:
+            body.update(extra)
+        if example is not None:
+            body["example"] = example
+        return self.send_json(body, 400, allowlist_cors=allowlist_cors)
+
     def do_POST(self):
         try:
             path = urlparse(self.path).path
             allowlist_cors = self._is_api_post_path(path)
+            route_example = ROUTE_EXAMPLES.get(path)
             if allowlist_cors and ALLOWED_ORIGINS:
                 origin = self.headers.get("Origin", "").rstrip("/")
                 if origin and origin not in ALLOWED_ORIGINS:
@@ -595,7 +673,11 @@ class Handler(BaseHTTPRequestHandler):
                 if length < 0:
                     raise ValueError("Content-Length must be non-negative")
             except ValueError:
-                return self.send_json({"error": "send a valid Content-Length"}, 400, allowlist_cors=allowlist_cors)
+                return self._send_bad_request(
+                    "send a valid Content-Length",
+                    example=route_example,
+                    allowlist_cors=allowlist_cors,
+                )
             if length > MAX_BODY_BYTES:
                 return self.send_json({"error": "payload too large"}, 413, allowlist_cors=allowlist_cors)
             try:
@@ -603,22 +685,74 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(payload, dict):
                     raise ValueError("body must be a JSON object")
             except (ValueError, json.JSONDecodeError):
-                return self.send_json({"error": "send a valid JSON object"}, 400, allowlist_cors=allowlist_cors)
-            routes = {"/api/match": match_jobs, "/api/fit": check_fit, "/api/intro": draft_intro}
-            if path in routes:
-                result = routes[path](payload)
+                return self._send_bad_request(
+                    "send a valid JSON object",
+                    example=route_example,
+                    allowlist_cors=allowlist_cors,
+                )
+            if path in ROUTE_TASKS:
+                task = ROUTE_TASKS[path]
+                err = validate_task_payload(task, payload)
+                if err:
+                    return self._send_bad_request(
+                        err,
+                        example=TASK_EXAMPLES[task],
+                        allowlist_cors=allowlist_cors,
+                    )
+                result = TASKS[task](payload)
                 return self.send_json(
                     result,
                     404 if result.get("error") == "job not found" else 200,
                     allowlist_cors=allowlist_cors,
                 )
             if path == "/api/agent":
+                if "task" not in payload:
+                    return self._send_bad_request(
+                        "missing required field 'task'",
+                        example=route_example,
+                        allowlist_cors=True,
+                        extra={"tasks": list(TASKS)},
+                    )
                 task = payload.get("task")
+                if not isinstance(task, str):
+                    return self._send_bad_request(
+                        "field 'task' must be a string",
+                        example=route_example,
+                        allowlist_cors=True,
+                        extra={"tasks": list(TASKS)},
+                    )
                 if task not in TASKS:
-                    return self.send_json({"error": "unknown task", "tasks": list(TASKS)}, 400, allowlist_cors=True)
-                task_input = payload.get("input", {})
-                if not isinstance(task_input, dict):
-                    return self.send_json({"error": "input must be a JSON object"}, 400, allowlist_cors=True)
+                    return self._send_bad_request(
+                        "unknown task",
+                        example=route_example,
+                        allowlist_cors=True,
+                        extra={"tasks": list(TASKS)},
+                    )
+                task_example = {"task": task, "input": TASK_EXAMPLES[task]}
+                unknown_top = sorted(set(payload) - {"task", "input"})
+                if unknown_top:
+                    return self._send_bad_request(
+                        f"unexpected field(s): {', '.join(unknown_top)}; allowed fields: task, input",
+                        example=task_example,
+                        allowlist_cors=True,
+                    )
+                if "input" in payload:
+                    task_input = payload["input"]
+                    if not isinstance(task_input, dict):
+                        return self._send_bad_request(
+                            "field 'input' must be a JSON object",
+                            example=task_example,
+                            allowlist_cors=True,
+                        )
+                else:
+                    task_input = {}
+                err = validate_task_payload(task, task_input)
+                if err:
+                    return self._send_bad_request(
+                        err,
+                        example=task_example,
+                        allowlist_cors=True,
+                    )
                 result = TASKS[task](task_input)
                 return self.send_json(
                     {"task": task, "result": result},

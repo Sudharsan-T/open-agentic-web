@@ -340,14 +340,18 @@ class HttpTests(unittest.TestCase):
         self.assertGreater(matched["count"], 0)
 
     def test_failure_responses(self):
-        status, _ = self.post_raw("/api/match", b"{not json")
+        status, body = self.post_raw("/api/match", b"{not json")
         self.assertEqual(status, 400)
-        status, _ = self.post_raw("/api/match", b'["array"]')
+        self.assertEqual(body["example"], app.TASK_EXAMPLES["match_jobs"])
+        status, body = self.post_raw("/api/match", b'["array"]')
         self.assertEqual(status, 400)
-        status, _ = self.post_raw("/api/agent", json.dumps({"task": "nope"}).encode())
+        self.assertEqual(body["example"], app.TASK_EXAMPLES["match_jobs"])
+        status, body = self.post_raw("/api/agent", json.dumps({"task": "nope"}).encode())
         self.assertEqual(status, 400)
-        status, _ = self.post_raw("/api/agent", json.dumps({"task": "match_jobs", "input": None}).encode())
+        self.assertEqual(body["example"], app.MANIFEST["agent_call"]["input"])
+        status, body = self.post_raw("/api/agent", json.dumps({"task": "match_jobs", "input": None}).encode())
         self.assertEqual(status, 400)
+        self.assertEqual(body["example"], {"task": "match_jobs", "input": app.TASK_EXAMPLES["match_jobs"]})
         status, _ = self.post_raw("/api/fit", json.dumps({"job_id": "unknown"}).encode())
         self.assertEqual(status, 404)
         status, _ = self.post_raw("/api/agent", json.dumps({"task": "check_fit", "input": {"job_id": "unknown"}}).encode())
@@ -357,6 +361,54 @@ class HttpTests(unittest.TestCase):
         oversized = b'{"skills":["' + b"a" * 70000 + b'"]}'
         status, _ = self.post_raw("/api/match", oversized)
         self.assertEqual(status, 413)
+
+    def test_wrong_payload_shape_returns_400_with_valid_example(self):
+        cases = [
+            # /api/match wrong shapes
+            ("/api/match", {"skills": "python"}, "array of strings", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"skills": 123}, "array of strings", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"skills": ["python", 42]}, "must all be strings", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"skills": ["s"] * (app.MAX_SKILLS + 1)}, f"at most {app.MAX_SKILLS}", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"location": ["Bengaluru"]}, "must be a string", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"role": "x" * (app.MAX_FIELD_CHARS + 1)}, f"at most {app.MAX_FIELD_CHARS}", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"limit": "5"}, "integer between 1 and 10", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"limit": True}, "integer between 1 and 10", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"limit": 0}, "integer between 1 and 10", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"limit": 11}, "integer between 1 and 10", app.TASK_EXAMPLES["match_jobs"]),
+            ("/api/match", {"task": "match_jobs", "input": {"skills": ["python"]}}, "unexpected field(s): input, task", app.TASK_EXAMPLES["match_jobs"]),
+            # /api/fit wrong shapes
+            ("/api/fit", {"skills": "python", "job_id": "sample-backend-1"}, "array of strings", app.TASK_EXAMPLES["check_fit"]),
+            ("/api/fit", {"job_id": 123}, "must be a string", app.TASK_EXAMPLES["check_fit"]),
+            ("/api/fit", {"job_id": "x" * (app.MAX_JOB_ID_CHARS + 1)}, f"at most {app.MAX_JOB_ID_CHARS}", app.TASK_EXAMPLES["check_fit"]),
+            ("/api/fit", {"job_skills": "python,sql"}, "array of strings", app.TASK_EXAMPLES["check_fit"]),
+            ("/api/fit", {"jobId": "sample-backend-1"}, "unexpected field(s): jobId", app.TASK_EXAMPLES["check_fit"]),
+            # /api/intro wrong shapes
+            ("/api/intro", {"name": 42}, "must be a string", app.TASK_EXAMPLES["draft_intro"]),
+            ("/api/intro", {"skills": {"python": True}}, "array of strings", app.TASK_EXAMPLES["draft_intro"]),
+            ("/api/intro", {"proof": ["built it"]}, "must be a string", app.TASK_EXAMPLES["draft_intro"]),
+            ("/api/intro", {"unknown": "value"}, "unexpected field(s): unknown", app.TASK_EXAMPLES["draft_intro"]),
+            # /api/agent wrong shapes
+            ("/api/agent", {}, "missing required field 'task'", app.MANIFEST["agent_call"]["input"]),
+            ("/api/agent", {"task": ["match_jobs"]}, "must be a string", app.MANIFEST["agent_call"]["input"]),
+            ("/api/agent", {"task": "unknown"}, "unknown task", app.MANIFEST["agent_call"]["input"]),
+            ("/api/agent", {"task": "match_jobs", "skills": ["python"]}, "unexpected field(s): skills", {"task": "match_jobs", "input": app.TASK_EXAMPLES["match_jobs"]}),
+            ("/api/agent", {"task": "check_fit", "input": ["python"]}, "must be a JSON object", {"task": "check_fit", "input": app.TASK_EXAMPLES["check_fit"]}),
+            ("/api/agent", {"task": "draft_intro", "input": {"name": 99}}, "must be a string", {"task": "draft_intro", "input": app.TASK_EXAMPLES["draft_intro"]}),
+        ]
+        seen_examples = {}
+        for path, bad_payload, expected_msg, expected_example in cases:
+            with self.subTest(path=path, payload=bad_payload):
+                status, body = self.post_raw(path, json.dumps(bad_payload).encode())
+                self.assertEqual(status, 400)
+                self.assertIn(expected_msg, body["error"])
+                self.assertEqual(body["example"], expected_example)
+                seen_examples[(path, json.dumps(expected_example, sort_keys=True))] = expected_example
+
+        # Every example returned in a 400 must succeed with HTTP 200 when sent back verbatim.
+        for (path, _), example in seen_examples.items():
+            with self.subTest(replay_example=path, example=example):
+                status, _ = self.post_raw(path, json.dumps(example).encode())
+                self.assertEqual(status, 200)
 
     def test_security_headers_and_sandbox_csp(self):
         status, _, headers = self.request_status("GET", "/")
